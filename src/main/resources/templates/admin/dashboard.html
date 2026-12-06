@@ -4,11 +4,89 @@
 <body class="bg-light">
 <div th:replace="~{fragments/layout :: navbar}"></div>
 <main class="container py-4">
-    <h1 class="h3">Tableau de bord - Administration generale</h1>
-    <p class="text-muted">Statistiques globales .</p>
-    <div class="d-flex gap-2">
-        <a th:href="@{/admin/gestionnaires}" class="btn btn-primary">Gerer les gestionnaires</a>
-        <a th:href="@{/admin/services}" class="btn btn-outline-primary">Services et affectation</a>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 m-0">Tableau de bord - Administration generale</h1>
+        <div class="d-flex gap-2">
+            <a th:href="@{/admin/gestionnaires}" class="btn btn-primary">Gerer les gestionnaires</a>
+            <a th:href="@{/admin/services}" class="btn btn-outline-primary">Services et affectation</a>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md">
+            <div class="card shadow-sm text-center"><div class="card-body">
+                <div class="text-muted small">Total demandes</div>
+                <div class="fs-2 fw-bold" th:text="${stats.total()}">0</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-md">
+            <div class="card shadow-sm text-center"><div class="card-body">
+                <div class="text-muted small">En attente</div>
+                <div class="fs-2 fw-bold text-warning" th:text="${stats.enAttente()}">0</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-md">
+            <div class="card shadow-sm text-center"><div class="card-body">
+                <div class="text-muted small">Acceptees</div>
+                <div class="fs-2 fw-bold text-success" th:text="${stats.acceptees()}">0</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-md">
+            <div class="card shadow-sm text-center"><div class="card-body">
+                <div class="text-muted small">Refusees</div>
+                <div class="fs-2 fw-bold text-danger" th:text="${stats.refusees()}">0</div>
+            </div></div>
+        </div>
+        <div class="col-12 col-md">
+            <div class="card shadow-sm text-center"><div class="card-body">
+                <div class="text-muted small">Reclamations en attente</div>
+                <div class="fs-2 fw-bold" th:text="${stats.reclamationsEnAttente()}">0</div>
+            </div></div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white fw-semibold">Demandes par service</div>
+        <table class="table align-middle m-0">
+            <thead class="table-light">
+            <tr><th>Service</th><th>Total</th><th>En attente</th><th>Acceptees</th><th>Refusees</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="s : ${stats.parService()}">
+                <td th:text="${s.service()}">Service</td>
+                <td th:text="${s.total()}">0</td>
+                <td th:text="${s.enAttente()}">0</td>
+                <td th:text="${s.acceptees()}">0</td>
+                <td th:text="${s.refusees()}">0</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-white fw-semibold">Dernieres demandes</div>
+        <table class="table table-hover align-middle m-0">
+            <thead class="table-light">
+            <tr><th>Reference</th><th>Etudiant</th><th>Document</th><th>Service</th><th>Etat</th><th>Date</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="d : ${stats.dernieres()}">
+                <td th:text="${d.reference()}">REF</td>
+                <td th:text="${d.etudiant()}">Etudiant</td>
+                <td th:text="${d.document()}">Document</td>
+                <td th:text="${d.service()}">Service</td>
+                <td>
+                        <span class="badge"
+                              th:classappend="${d.etat() == 'ACCEPTEE' ? 'text-bg-success' : (d.etat() == 'REFUSEE' ? 'text-bg-danger' : 'text-bg-warning')}"
+                              th:text="${d.etat()}">ETAT</span>
+                </td>
+                <td th:text="${d.date()}">date</td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(stats.dernieres())}">
+                <td colspan="6" class="text-center text-muted py-4">Aucune demande pour le moment.</td>
+            </tr>
+            </tbody>
+        </table>
     </div>
 </main>
 </body>

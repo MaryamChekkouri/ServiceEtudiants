@@ -18,6 +18,7 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
+    /** Admin general -> /admin ; gestionnaire -> /gestionnaire (qui l'oriente vers son espace). */
     @Bean
     public AuthenticationSuccessHandler roleBasedSuccessHandler() {
         return (request, response, authentication) -> {
@@ -32,9 +33,15 @@ public class SecurityConfig {
                                                    AuthenticationSuccessHandler successHandler) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
+                        // Espace etudiant : public (sans compte)
                         .requestMatchers("/", "/demandes/**", "/reclamations/**").permitAll()
                         .requestMatchers("/login", "/error", "/css/**", "/js/**", "/images/**").permitAll()
+                        // Administration generale
                         .requestMatchers("/admin/**").hasRole("ADMIN_GENERAL")
+                        // Un gestionnaire n'accede qu'a l'espace de son service
+                        .requestMatchers("/gestionnaire/attestations/**").hasAuthority("SERVICE_ATTESTATIONS")
+                        .requestMatchers("/gestionnaire/releves/**").hasAuthority("SERVICE_RELEVES")
+                        .requestMatchers("/gestionnaire/stages/**").hasAuthority("SERVICE_STAGES")
                         .requestMatchers("/gestionnaire/**").hasRole("ADMIN_SERVICE")
                         .anyRequest().authenticated())
                 .formLogin(form -> form
