@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Gestionnaires')}"></head>
+<body class="bg-light">
+<div th:replace="~{fragments/layout :: navbar}"></div>
+<main class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 m-0">Gestionnaires</h1>
+        <div class="d-flex gap-2">
+            <a th:href="@{/admin}" class="btn btn-outline-secondary">Retour</a>
+            <a th:href="@{/admin/gestionnaires/nouveau}" class="btn btn-primary">Nouveau gestionnaire</a>
+        </div>
+    </div>
+
+    <div th:if="${message}" class="alert alert-success" th:text="${message}"></div>
+
+    <div class="card shadow-sm">
+        <table class="table table-hover align-middle m-0">
+            <thead class="table-light">
+            <tr>
+                <th>Identifiant</th>
+                <th>Statut</th>
+                <th class="text-end">Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="g : ${gestionnaires}">
+                <td th:text="${g.identifiant}">gest</td>
+                <td>
+                    <span th:if="${g.actif}" class="badge text-bg-success">Actif</span>
+                    <span th:unless="${g.actif}" class="badge text-bg-secondary">Desactive</span>
+                </td>
+                <td class="text-end">
+                    <a th:href="@{/admin/gestionnaires/{id}/modifier(id=${g.id})}"
+                       class="btn btn-sm btn-outline-primary">Modifier</a>
+                    <form th:action="@{/admin/gestionnaires/{id}/statut(id=${g.id})}" method="post" class="d-inline">
+                        <button type="submit" class="btn btn-sm"
+                                th:classappend="${g.actif} ? 'btn-outline-danger' : 'btn-outline-success'"
+                                th:text="${g.actif} ? 'Desactiver' : 'Activer'">Desactiver</button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(gestionnaires)}">
+                <td colspan="3" class="text-center text-muted py-4">Aucun gestionnaire.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>
