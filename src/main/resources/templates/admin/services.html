@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Services')}"></head>
+<body class="bg-light">
+<div th:replace="~{fragments/layout :: navbar}"></div>
+<main class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 m-0">Services et affectation</h1>
+        <a th:href="@{/admin}" class="btn btn-outline-secondary">Retour</a>
+    </div>
+
+    <div th:if="${message}" class="alert alert-success" th:text="${message}"></div>
+    <div th:if="${erreur}" class="alert alert-danger" th:text="${erreur}"></div>
+
+    <div class="card shadow-sm">
+        <table class="table align-middle m-0">
+            <thead class="table-light">
+            <tr>
+                <th>Service</th>
+                <th>Gestionnaire actuel</th>
+                <th>Affecter un gestionnaire</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="s : ${services}">
+                <td th:text="${s.nom}">Service</td>
+                <td>
+                    <span th:if="${s.admin != null}" class="badge text-bg-primary" th:text="${s.admin.identifiant}">gest</span>
+                    <span th:if="${s.admin == null}" class="text-muted">Aucun</span>
+                </td>
+                <td>
+                    <form th:action="@{/admin/services/{id}/affectation(id=${s.id})}" method="post"
+                          class="d-flex gap-2">
+                        <select name="idAdmin" class="form-select form-select-sm">
+                            <option value="">-- Aucun --</option>
+                            <option th:each="g : ${gestionnaires}"
+                                    th:value="${g.id}"
+                                    th:text="${g.identifiant}"
+                                    th:selected="${s.admin != null and s.admin.id == g.id}">gest</option>
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-primary">Enregistrer</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>
