@@ -12,6 +12,24 @@ Application web destinée à centraliser les demandes et les services de scolari
 - Gestion des attestations.
 - Gestion des stages.
 
+## Réinitialiser le mot de passe administrateur
+
+Si le mot de passe administrateur est perdu, définissez temporairement `ADMIN_PASSWORD` avec un
+nouveau mot de passe et `ADMIN_RESET_PASSWORD=true` dans les variables d'environnement de lancement.
+`ADMIN_IDENTIFIANT` doit correspondre à l'identifiant du compte administrateur général. Démarrez
+l'application une fois, puis remettez immédiatement `ADMIN_RESET_PASSWORD=false` et redémarrez-la.
+Le nouveau mot de passe est enregistré sous forme hachée ; les autres comptes et données ne sont pas
+modifiés. N'ajoutez pas le nouveau mot de passe à Git.
+
+## Gestion des conventions de stage
+
+Le gestionnaire du service « Convention de stage » accède à son tableau de bord sur
+`/gestionnaire/stages/dashboard`, puis peut filtrer les demandes, consulter les informations du
+stage, accepter ou refuser une demande et répondre aux réclamations du service.
+L'acceptation génère un PDF dans `uploads/conventions` et l'envoie à l'étudiant par e-mail.
+La demande doit contenir l'entreprise d'accueil, les dates de début et de fin ainsi que le sujet
+du stage dans ses informations supplémentaires.
+
 ## Technologies
 
 - Java 21
