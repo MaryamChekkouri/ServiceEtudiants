@@ -1,0 +1,171 @@
+
+:root {
+    --primary: #16324c;
+    --blue: #285dab;
+    --background: #f4f7fb;
+    --border: #dfe6ef;
+}
+
+body {
+    background: var(--background);
+    font-family: Arial, sans-serif;
+    color: var(--primary);
+}
+
+.site-header {
+    background: white;
+    border-bottom: 1px solid var(--border);
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-size: 13px;
+}
+
+.brand strong {
+    font-size: 15px;
+    line-height: 1.2;
+}
+
+nav a, nav span {
+    color: #64748b;
+    text-decoration: none;
+    font-size: 13px;
+}
+
+nav .active {
+    color: var(--blue);
+    font-weight: bold;
+}
+
+.hero {
+    background: var(--primary);
+    color: white;
+}
+
+.hero small {
+    color: #b7cadc;
+    font-size: 11px;
+}
+
+.hero h1 {
+    font-size: clamp(24px, 3vw, 34px);
+    font-weight: 700;
+}
+
+.hero p {
+    color: #d1dce8;
+    margin-bottom: 0;
+}
+
+.form-card,
+.info-card {
+    background: white;
+    border: 1px solid var(--border);
+}
+
+.form-label {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px #285dab20;
+}
+
+.btn-primary {
+    background: var(--blue);
+    border-color: var(--blue);
+}
+
+.btn-primary:hover {
+    background: #174682;
+}
+
+#etape-label {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.info-card p {
+    color: #64748b;
+    font-size: 14px;
+    margin-top: 16px;
+}
+
+footer {
+    color: #64748b;
+    font-size: 12px;
+}
+
+@media (max-width: 576px) {
+    .brand {
+        gap: 12px;
+    }
+
+    nav {
+        flex-wrap: wrap;
+    }
+}
+
+.resume-card {
+    background: #f4f7fb;
+    padding: 22px;
+    border: 1px solid #dfe6ef;
+    border-radius: 8px;
+}
+
+.resume-card p {
+    margin-bottom: 12px;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.resume-card strong {
+    color: #16324c;
+}
+
+.confirmation-card {
+    background: white;
+    border: 1px solid #dfe6ef;
+    border-radius: 12px;
+    padding: 45px;
+    max-width: 850px;
+}
+
+.confirmation-icon {
+    background: #e7f5ed;
+    color: #13805d;
+    width: 65px;
+    height: 65px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    margin: auto;
+}
+
+.reference-box {
+    background: #f4f7fb;
+    border: 1px solid #dfe6ef;
+    border-radius: 8px;
+    padding: 25px;
+}
+
+.reference-box h2 {
+    color: #285dab;
+    font-size: clamp(17px, 3vw, 26px);
+    overflow-wrap: anywhere;
+    font-weight: 700;
+}
+
+@media (max-width: 576px) {
+    .confirmation-card {
+        padding: 22px;
+    }
+}
