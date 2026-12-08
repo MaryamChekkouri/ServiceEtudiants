@@ -1,10 +1,10 @@
 package ma.universite.gestion_scolarite.service;
 
-import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
+import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 
 import ma.universite.gestion_scolarite.entity.Demande;
@@ -25,7 +25,7 @@ public class EmailEtudiantService {
     }
 
     public void envoyerMessage(String destinataire, String objet, String contenu)
-            throws Exception {
+            throws MessagingException {
 
         MimeMessage message = mailSender.createMimeMessage();
         MimeMessageHelper helper = new MimeMessageHelper(message, false, "UTF-8");
@@ -36,7 +36,7 @@ public class EmailEtudiantService {
 
         mailSender.send(message);
     }
-    public void envoyerDecision(Demande demande) throws Exception {
+    public void envoyerDecision(Demande demande) throws MessagingException {
 
         MimeMessage message = mailSender.createMimeMessage();
 

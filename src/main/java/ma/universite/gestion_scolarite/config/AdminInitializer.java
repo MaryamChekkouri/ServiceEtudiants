@@ -22,19 +22,26 @@ public class AdminInitializer implements CommandLineRunner {
     private final PasswordEncoder passwordEncoder;
     private final String identifiant;
     private final String motDePasse;
+    private final boolean reinitialiserMotDePasse;
 
     public AdminInitializer(AdministrateurRepository repository,
                             PasswordEncoder passwordEncoder,
                             @Value("${app.admin.identifiant:admin}") String identifiant,
-                            @Value("${app.admin.password:}") String motDePasse) {
+                            @Value("${app.admin.password:}") String motDePasse,
+                            @Value("${app.admin.reset-password:false}") boolean reinitialiserMotDePasse) {
         this.repository = repository;
         this.passwordEncoder = passwordEncoder;
         this.identifiant = identifiant;
         this.motDePasse = motDePasse;
+        this.reinitialiserMotDePasse = reinitialiserMotDePasse;
     }
 
     @Override
     public void run(String... args) {
+        if (reinitialiserMotDePasse) {
+            reinitialiserMotDePasse();
+            return;
+        }
         if (repository.existsByRole(Role.ADMIN_GENERAL)) {
             return;
         }
@@ -51,5 +58,27 @@ public class AdminInitializer implements CommandLineRunner {
         } else {
             log.info("Administrateur général '{}' créé.", identifiant);
         }
+    }
+
+    private void reinitialiserMotDePasse() {
+        if (motDePasse == null || motDePasse.isBlank()) {
+            throw new IllegalStateException(
+                    "ADMIN_PASSWORD doit être défini pour réinitialiser le mot de passe.");
+        }
+
+        Administrateur administrateur = repository.findByIdentifiant(identifiant).orElse(null);
+
+        if (administrateur == null) {
+            if (repository.existsByRole(Role.ADMIN_GENERAL)) {
+                throw new IllegalStateException(
+                        "Aucun compte ne correspond à ADMIN_IDENTIFIANT. Vérifiez l'identifiant.");
+            }
+            administrateur = new Administrateur(
+                    identifiant, passwordEncoder.encode(motDePasse), Role.ADMIN_GENERAL, true);
+        } else {
+            administrateur.setMotDePasseHash(passwordEncoder.encode(motDePasse));
+        }
+        repository.save(administrateur);
+        log.warn("Mot de passe réinitialisé pour le compte '{}'.", identifiant);
     }
 }
