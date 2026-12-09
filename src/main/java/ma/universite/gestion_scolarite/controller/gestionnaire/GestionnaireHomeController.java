@@ -16,8 +16,10 @@ public class GestionnaireHomeController {
         for (GrantedAuthority a : authentication.getAuthorities()) {
             String nom = a.getAuthority();
             if (nom.startsWith("SERVICE_")) {
-                return "redirect:/gestionnaire/"
-                        + nom.substring("SERVICE_".length()).toLowerCase(Locale.ROOT);
+                String espace = nom.substring("SERVICE_".length()).toLowerCase(Locale.ROOT);
+                return "stages".equals(espace)
+                        ? "redirect:/gestionnaire/stages/dashboard"
+                        : "redirect:/gestionnaire/" + espace;
             }
         }
         return "auth/aucun-service";

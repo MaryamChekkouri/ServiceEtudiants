@@ -19,14 +19,31 @@ public class SecurityConfig {
     }
 
     /** Admin general -> /admin ; gestionnaire -> /gestionnaire (qui l'oriente vers son espace). */
+
     @Bean
     public AuthenticationSuccessHandler roleBasedSuccessHandler() {
         return (request, response, authentication) -> {
+
             boolean general = authentication.getAuthorities().stream()
                     .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN_GENERAL"));
-            response.sendRedirect(request.getContextPath() + (general ? "/admin" : "/gestionnaire"));
+
+            boolean gestionnaireAttestations = authentication.getAuthorities().stream()
+                    .anyMatch(a -> a.getAuthority().equals("SERVICE_ATTESTATIONS"));
+
+            if (general) {
+                response.sendRedirect(request.getContextPath() + "/admin");
+
+            } else if (gestionnaireAttestations) {
+                response.sendRedirect(request.getContextPath()
+                        + "/gestionnaire/dashboard");
+
+            } else {
+                response.sendRedirect(request.getContextPath()
+                        + "/gestionnaire");
+            }
         };
     }
+
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
