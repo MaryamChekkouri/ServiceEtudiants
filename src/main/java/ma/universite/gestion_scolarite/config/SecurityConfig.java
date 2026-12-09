@@ -2,6 +2,7 @@ package ma.universite.gestion_scolarite.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -51,8 +52,17 @@ public class SecurityConfig {
         http
                 .authorizeHttpRequests(auth -> auth
                         // Espace etudiant : public (sans compte)
-                        .requestMatchers("/", "/demandes/**", "/reclamations/**").permitAll()
-                        .requestMatchers("/login", "/error", "/css/**", "/js/**", "/images/**").permitAll()
+                        .requestMatchers("/", "/suivi", "/confirmation", "/reclamation",
+                                "/demandes/**", "/reclamations/**").permitAll()
+                        .requestMatchers("/login", "/error", "/css/**", "/js/**",
+                                "/images/**", "/favicon.ico").permitAll()
+                        // Les contrôleurs vérifient la session pour les données de suivi et réclamation.
+                        .requestMatchers(HttpMethod.POST, "/api/etudiant/demandes",
+                                "/api/etudiant/suivi/demander-code",
+                                "/api/etudiant/suivi/verifier-code",
+                                "/api/etudiant/reclamations").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/etudiant/suivi/etat",
+                                "/api/etudiant/reclamations").permitAll()
                         // Administration generale
                         .requestMatchers("/admin/**").hasRole("ADMIN_GENERAL")
                         // Un gestionnaire n'accede qu'a l'espace de son service
