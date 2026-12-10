@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Réclamation')}"></head>
+<body class="bg-light">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4">
+    <div th:if="${succes}" class="alert alert-success" th:text="${succes}"></div>
+    <div th:if="${erreur}" class="alert alert-danger" th:text="${erreur}"></div>
+
+    <a th:href="@{/gestionnaire/releves/reclamations}"
+       class="btn btn-outline-secondary mb-3">Retour aux réclamations</a>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <p th:text="${'Étudiant : ' + reclamation.etudiant + ' (' + reclamation.numeroApogee + ', ' + reclamation.email + ')'}"></p>
+            <p>Demande :
+                <a th:href="@{/gestionnaire/releves/{id}(id=${reclamation.idDemande})}"
+                   th:text="${reclamation.referenceSuivi}"></a>
+                - <span th:text="${reclamation.typeDocument}"></span>
+            </p>
+            <p th:text="${'Motif : ' + (reclamation.motif == 'RETARD' ? 'Retard' : 'Refus')}"></p>
+            <div class="border rounded p-3" th:text="${reclamation.message}"></div>
+        </div>
+    </div>
+
+    <form th:if="${reclamation.statut.name() != 'TRAITEE'}"
+          th:action="@{/gestionnaire/releves/reclamations/{id}/repondre(id=${reclamation.id})}"
+          method="post">
+        <label for="reponse" class="form-label fw-semibold">Votre réponse *</label>
+        <textarea id="reponse" name="reponse" class="form-control mb-3" rows="5" required></textarea>
+        <button type="submit" class="btn btn-primary">Envoyer la réponse</button>
+    </form>
+
+    <div th:if="${reclamation.statut.name() == 'TRAITEE'}">
+        <p class="fw-semibold">Réponse :</p>
+        <div class="border rounded p-3 bg-white" th:text="${reclamation.reponse}"></div>
+
+        <form th:if="${emailEnEchec}"
+              th:action="@{/gestionnaire/releves/reclamations/{id}/renvoyer-email(id=${reclamation.id})}"
+              method="post" class="mt-3">
+            <div class="alert alert-danger">L'envoi de l'e-mail a échoué.</div>
+            <button type="submit" class="btn btn-primary">Renvoyer l'e-mail</button>
+        </form>
+    </div>
+</main>
+</body>
+</html>
