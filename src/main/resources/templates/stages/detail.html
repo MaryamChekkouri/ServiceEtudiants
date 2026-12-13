@@ -65,11 +65,33 @@
         <div class="card-header bg-white"><h2 class="h5 mb-0">Pièces jointes</h2></div>
         <div class="card-body">
             <p th:if="${#lists.isEmpty(demande.piecesJointes)}" class="text-secondary mb-0">Aucune pièce jointe.</p>
+
             <div th:each="piece : ${demande.piecesJointes}"
-                 class="d-flex justify-content-between border rounded p-3 mb-2">
-                <span th:text="${piece.nomFichier}"></span>
-                <span class="badge text-bg-secondary" th:text="${piece.typeMime ?: 'Document'}"></span>
+                 class="d-flex justify-content-between
+            align-items-center border rounded p-3 mb-2">
+
+    <span th:text="${piece.nomFichier}">
+        Document
+    </span>
+
+                <div class="d-flex gap-2 align-items-center">
+
+        <span class="badge text-bg-secondary"
+              th:text="${piece.typeMime ?: 'Document'}">
+            PDF
+        </span>
+
+                    <a class="btn btn-sm btn-outline-primary"
+                       th:href="@{/gestionnaire/stages/{id}/pieces-jointes/{pieceId}/telecharger(
+                id=${demande.id},
+                pieceId=${piece.id}
+           )}">
+                        Télécharger
+                    </a>
+
+                </div>
             </div>
+
         </div>
     </div>
 

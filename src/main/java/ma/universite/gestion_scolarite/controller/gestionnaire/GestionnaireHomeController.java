@@ -17,8 +17,8 @@ public class GestionnaireHomeController {
             String nom = a.getAuthority();
             if (nom.startsWith("SERVICE_")) {
                 String espace = nom.substring("SERVICE_".length()).toLowerCase(Locale.ROOT);
-                return "stages".equals(espace)
-                        ? "redirect:/gestionnaire/stages/dashboard"
+                return "stages".equals(espace) || "releves".equals(espace)
+                        ? "redirect:/gestionnaire/" + espace + "/dashboard"
                         : "redirect:/gestionnaire/" + espace;
             }
         }

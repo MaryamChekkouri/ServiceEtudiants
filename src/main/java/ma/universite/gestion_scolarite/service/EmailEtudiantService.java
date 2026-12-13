@@ -14,12 +14,14 @@ import org.springframework.core.io.FileSystemResource;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Value;
 
 @Service
 public class EmailEtudiantService {
 
     private final JavaMailSender mailSender;
-
+    @Value("${spring.mail.username}")
+    private String expediteur;
     public EmailEtudiantService(JavaMailSender mailSender) {
         this.mailSender = mailSender;
     }
@@ -29,6 +31,7 @@ public class EmailEtudiantService {
 
         MimeMessage message = mailSender.createMimeMessage();
         MimeMessageHelper helper = new MimeMessageHelper(message, false, "UTF-8");
+        helper.setFrom("Service Etudiants <" + expediteur + ">");
 
         helper.setTo(destinataire);
         helper.setSubject(objet);
@@ -46,6 +49,7 @@ public class EmailEtudiantService {
         MimeMessageHelper helper =
                 new MimeMessageHelper(message, avecPieceJointe, "UTF-8");
 
+        helper.setFrom("Service Etudiants <" + expediteur + ">");
         helper.setTo(demande.getEtudiant().getEmail());
 
         helper.setSubject(
@@ -67,8 +71,10 @@ public class EmailEtudiantService {
                     + " a été acceptée.\n\n"
                     + "Vous trouverez votre document PDF en pièce jointe.\n\n"
                     + "Référence : " + demande.getReferenceSuivi()
-                    + "\n\nCordialement,\nService de scolarité.";
-
+                    + "\n\nCordialement,\n"
+                    + (demande.getTypeDocument().getLibelle().equals("Relevé de notes")
+                    ? "Service des relevés de notes."
+                    : "Service de scolarité.");
             String chemin = demande.getCheminPdf();
 
             if (chemin == null || chemin.isBlank()) {
@@ -103,7 +109,10 @@ public class EmailEtudiantService {
                     + demande.getMotifRefus()
                     + "\n\nRéférence : "
                     + demande.getReferenceSuivi()
-                    + "\n\nCordialement,\nService de scolarité.";
+                    + "\n\nCordialement,\n"
+                    + (demande.getTypeDocument().getLibelle().equals("Relevé de notes")
+                    ? "Service des relevés de notes."
+                    : "Service de scolarité.");
 
         } else {
             throw new IllegalStateException(

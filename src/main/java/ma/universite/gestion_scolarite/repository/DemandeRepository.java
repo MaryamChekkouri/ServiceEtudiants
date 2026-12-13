@@ -13,8 +13,13 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.EntityGraph;
 
 public interface DemandeRepository extends JpaRepository<Demande, Long> {
+
+    // Recherche du suivi étudiant avec chargement explicite du propriétaire.
+    @EntityGraph(attributePaths = "etudiant")
+    Optional<Demande> findByReferenceSuivi(String referenceSuivi);
 
     List<Demande> findByTypeDocument_Service_NomOrderByDateSoumissionDesc(
             String nomService
