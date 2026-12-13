@@ -6,15 +6,7 @@
       class="card border-0 shadow-sm mb-4">
     <div class="card-body row g-3 align-items-end">
 
-        <div class="col-md-3">
-            <label class="form-label">Type de document</label>
-            <select name="type" class="form-select">
-                <option value="">Tous</option>
-                <option th:each="t : ${ {'Relevé de notes'} }"
-                        th:value="${t}" th:text="${t}"
-                        th:selected="${filtre.type == t}"></option>
-            </select>
-        </div>
+
 
         <div class="col-md-2">
             <label class="form-label">État</label>

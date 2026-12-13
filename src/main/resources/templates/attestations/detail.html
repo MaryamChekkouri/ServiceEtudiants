@@ -215,14 +215,13 @@
                            th:text="${information.nomChamp}">
                     </label>
 
-                    <p class="fw-semibold"
-                       th:text="${information.valeur}">
-                    </p>
-
+                    <p class="fw-semibold" th:text="${information.valeur}"></p>
                 </div>
+
             </div>
         </div>
     </div>
+
 
     <!-- Actions de traitement -->
     <div class="card border-0 shadow-sm mb-4"
@@ -231,14 +230,6 @@
         <div class="card-header bg-white py-3">
             <h2 class="h5 mb-0">Traiter la demande</h2>
         </div>
-
-        <div class="card-body">
-
-            <p class="text-secondary">
-                Vous pouvez télécharger l'attestation depuis le bouton
-                en haut de cette page, puis accepter ou refuser la demande.
-                Le téléchargement n'est pas obligatoire pour accepter.
-            </p>
 
             <!-- Accepter -->
             <form th:action="@{/gestionnaire/attestations/{id}/accepter(id=${demande.id})}"
