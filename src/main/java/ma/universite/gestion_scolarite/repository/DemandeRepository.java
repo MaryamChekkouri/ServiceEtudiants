@@ -63,5 +63,15 @@ public interface DemandeRepository extends JpaRepository<Demande, Long> {
             @Param("recherche") String recherche
     );
 
+    @EntityGraph(attributePaths = "typeDocument")
+    List<Demande> findByEtudiant_IdOrderByDateSoumissionDesc(
+            Long idEtudiant
+    );
+
+    boolean existsByIdAndEtudiant_Id(
+            Long idDemande,
+            Long idEtudiant
+    );
+
 
 }
