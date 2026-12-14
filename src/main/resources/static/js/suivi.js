@@ -10,8 +10,19 @@ document.addEventListener("DOMContentLoaded", () => {
     const sectionResultat =
         document.getElementById("sectionResultat");
 
+    const listeDemandes =
+        document.getElementById("listeDemandes");
+
     const messageSuivi =
         document.getElementById("messageSuivi");
+
+    const csrf = document.querySelector(
+        'meta[name="_csrf"]'
+    );
+
+    const csrfHeader = document.querySelector(
+        'meta[name="_csrf_header"]'
+    );
 
     function afficherMessage(texte, erreur = false) {
         messageSuivi.className = erreur
@@ -22,19 +33,27 @@ document.addEventListener("DOMContentLoaded", () => {
         messageSuivi.hidden = false;
     }
 
+    function informationsEtudiant() {
+        return {
+            referenceSuivi:
+                document.getElementById("reference").value.trim(),
+
+            email:
+                document.getElementById("email").value.trim(),
+
+            numeroApogee:
+                document.getElementById("apogee").value.trim(),
+
+            cin:
+                document.getElementById("cin").value.trim()
+        };
+    }
+
     async function envoyer(route, donnees) {
 
         const headers = {
             "Content-Type": "application/json"
         };
-
-        const csrf = document.querySelector(
-            'meta[name="_csrf"]'
-        );
-
-        const csrfHeader = document.querySelector(
-            'meta[name="_csrf_header"]'
-        );
 
         if (csrf?.content && csrfHeader?.content) {
             headers[csrfHeader.content] = csrf.content;
@@ -42,33 +61,49 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const response = await fetch(route, {
             method: "POST",
-            headers,
+            headers: headers,
             credentials: "same-origin",
             body: JSON.stringify(donnees)
         });
 
         if (!response.ok) {
             throw new Error(
-                `La requête a échoué (HTTP ${response.status})`
+                `Erreur HTTP ${response.status}`
             );
         }
 
         return response.json();
     }
 
-    function afficherResultat(data) {
+    function creerTexte(tag, texte, classe = "") {
+        const element = document.createElement(tag);
 
-        sectionIdentification.hidden = true;
-        sectionCode.hidden = true;
-        sectionResultat.hidden = false;
-        messageSuivi.hidden = true;
+        element.textContent = texte;
 
-        document.getElementById("resultReference")
-            .textContent = data.referenceSuivi;
+        if (classe) {
+            element.className = classe;
+        }
 
-        const statut = document.getElementById("resultStatut");
+        return element;
+    }
 
-        statut.textContent = data.etat.replaceAll("_", " ");
+    function creerCarteDemande(demande) {
+
+        const carte = document.createElement("article");
+        carte.className = "border rounded p-3 mb-3";
+
+        const entete = document.createElement("div");
+        entete.className =
+            "d-flex justify-content-between " +
+            "align-items-center flex-wrap gap-2 mb-2";
+
+        entete.appendChild(
+            creerTexte(
+                "h3",
+                demande.document,
+                "h6 mb-0"
+            )
+        );
 
         const couleurs = {
             EN_ATTENTE: "text-bg-warning",
@@ -76,48 +111,218 @@ document.addEventListener("DOMContentLoaded", () => {
             REFUSEE: "text-bg-danger"
         };
 
-        statut.className =
-            "badge " + (couleurs[data.etat] || "text-bg-secondary");
+        const statut = creerTexte(
+            "span",
+            demande.etat.replaceAll("_", " "),
+            "badge " +
+            (couleurs[demande.etat] || "text-bg-secondary")
+        );
 
-        document.getElementById("resultDate").textContent =
-            data.dateSoumission
-                ? new Date(data.dateSoumission).toLocaleString("fr-FR")
-                : "-";
+        entete.appendChild(statut);
+        carte.appendChild(entete);
 
-        const blocMotif = document.getElementById("blocMotif");
+        carte.appendChild(
+            creerTexte(
+                "p",
+                "Référence : " + demande.referenceSuivi,
+                "mb-2"
+            )
+        );
 
-        blocMotif.hidden =
-            data.etat !== "REFUSEE" || !data.motifRefus;
+        const date = demande.dateSoumission
+            ? new Date(demande.dateSoumission)
+                .toLocaleString("fr-FR")
+            : "-";
 
-        document.getElementById("resultMotif")
-            .textContent = data.motifRefus || "";
+        carte.appendChild(
+            creerTexte(
+                "p",
+                "Date de soumission : " + date,
+                "mb-2"
+            )
+        );
+
+        if (demande.etat === "REFUSEE"
+            && demande.motifRefus) {
+
+            carte.appendChild(
+                creerTexte(
+                    "p",
+                    "Motif du refus : " + demande.motifRefus,
+                    "text-danger"
+                )
+            );
+        }
+
+        // Sélection de la demande pour les réclamations.
+        const bouton = document.createElement("button");
+
+        bouton.type = "button";
+        bouton.className =
+            "btn btn-sm btn-outline-primary mt-2";
+
+        bouton.textContent =
+            "Consulter les réclamations";
+
+        bouton.addEventListener("click", async () => {
+
+            bouton.disabled = true;
+
+            try {
+                await envoyer(
+                    "/api/etudiant/suivi/selectionner-demande",
+                    {
+                        idDemande: demande.idDemande
+                    }
+                );
+
+                window.location.assign("/reclamation");
+
+            } catch (error) {
+                afficherMessage(
+                    "Impossible de sélectionner la demande. " +
+                    error.message,
+                    true
+                );
+
+                bouton.disabled = false;
+            }
+        });
+
+        carte.appendChild(bouton);
+
+        return carte;
     }
 
+    async function chargerDemandes() {
+
+        const response = await fetch(
+            "/api/etudiant/suivi/mes-demandes",
+            {
+                credentials: "same-origin",
+                cache: "no-store"
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error(
+                `Impossible de charger les demandes ` +
+                `(HTTP ${response.status})`
+            );
+        }
+
+        const demandes = await response.json();
+
+        listeDemandes.replaceChildren();
+
+        sectionIdentification.hidden = true;
+        sectionCode.hidden = true;
+        sectionResultat.hidden = false;
+        messageSuivi.hidden = true;
+
+        if (demandes.length === 0) {
+
+            listeDemandes.appendChild(
+                creerTexte(
+                    "p",
+                    "Vous n'avez aucune demande enregistrée.",
+                    "text-muted"
+                )
+            );
+
+            return;
+        }
+
+        listeDemandes.appendChild(
+            creerTexte(
+                "p",
+                `Nombre de demandes : ${demandes.length}`,
+                "text-muted"
+            )
+        );
+
+        demandes.forEach(demande => {
+            listeDemandes.appendChild(
+                creerCarteDemande(demande)
+            );
+        });
+    }
+
+    // Première étape : demande du code email.
     document.getElementById("demanderCodeForm")
         .addEventListener("submit", async event => {
 
             event.preventDefault();
 
-            const form = event.currentTarget;
-            const bouton = form.querySelector("button");
+            const bouton =
+                event.currentTarget.querySelector("button");
 
             bouton.disabled = true;
 
             try {
-                const data = await envoyer(
+                const resultat = await envoyer(
                     "/api/etudiant/suivi/demander-code",
+                    informationsEtudiant()
+                );
+
+                sectionIdentification.hidden = true;
+                sectionCode.hidden = false;
+
+                afficherMessage(resultat.message);
+
+            } catch (error) {
+                afficherMessage(error.message, true);
+
+            } finally {
+                bouton.disabled = false;
+            }
+        });
+
+    // Deuxième étape : vérification du code email.
+    document.getElementById("verifierCodeForm")
+        .addEventListener("submit", async event => {
+
+            event.preventDefault();
+
+            const bouton =
+                event.currentTarget.querySelector("button");
+
+            bouton.disabled = true;
+
+            try {
+                await envoyer(
+                    "/api/etudiant/suivi/verifier-code",
                     {
-                        referenceSuivi:
-                            document.getElementById("reference").value.trim(),
-                        email:
-                            document.getElementById("email").value.trim()
+                        ...informationsEtudiant(),
+                        code:
+                            document.getElementById("code")
+                                .value.trim()
                     }
                 );
 
-                sectionCode.hidden = false;
+                await chargerDemandes();
 
-                afficherMessage(data.message);
+            } catch (error) {
+                afficherMessage(
+                    "Code invalide, expiré ou erreur de connexion. " +
+                    error.message,
+                    true
+                );
 
+            } finally {
+                bouton.disabled = false;
+            }
+        });
+
+    // Actualisation de toutes les demandes.
+    document.getElementById("actualiserDemandes")
+        .addEventListener("click", async event => {
+
+            const bouton = event.currentTarget;
+            bouton.disabled = true;
+
+            try {
+                await chargerDemandes();
             } catch (error) {
                 afficherMessage(error.message, true);
             } finally {
@@ -125,52 +330,9 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         });
 
-    document.getElementById("verifierCodeForm")
-        .addEventListener("submit", async event => {
-
-            event.preventDefault();
-
-            const form = event.currentTarget;
-            const bouton = form.querySelector("button");
-
-            bouton.disabled = true;
-
-            try {
-                const resultat = await envoyer(
-                    "/api/etudiant/suivi/verifier-code",
-                    {
-                        referenceSuivi:
-                            document.getElementById("reference").value.trim(),
-                        email:
-                            document.getElementById("email").value.trim(),
-                        code:
-                            document.getElementById("code").value.trim()
-                    }
-                );
-
-                afficherResultat(resultat);
-
-            } catch (error) {
-                afficherMessage(
-                    "Code invalide, expiré ou problème de connexion. " +
-                    error.message,
-                    true
-                );
-            } finally {
-                bouton.disabled = false;
-            }
-        });
-
-    // Si une session vérifiée existe déjà, afficher son état.
-    fetch("/api/etudiant/suivi/etat", {
-        credentials: "same-origin"
-    })
-        .then(response => {
-            if (!response.ok) return null;
-            return response.json();
-        })
-        .then(data => {
-            if (data) afficherResultat(data);
-        })
-        .catch(() => {});
+    // Réutiliser la session si l'étudiant est vérifié.
+    chargerDemandes().catch(() => {
+        sectionResultat.hidden = true;
+        sectionIdentification.hidden = false;
+    });
 });

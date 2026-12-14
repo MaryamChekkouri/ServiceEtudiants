@@ -70,6 +70,18 @@ public class SecurityConfig {
                         .requestMatchers("/gestionnaire/releves/**").hasAuthority("SERVICE_RELEVES")
                         .requestMatchers("/gestionnaire/stages/**").hasAuthority("SERVICE_STAGES")
                         .requestMatchers("/gestionnaire/**").hasRole("ADMIN_SERVICE")
+
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/etudiant/identite/verifier",
+                                "/api/etudiant/suivi/selectionner-demande"
+                        ).permitAll()
+
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/etudiant/suivi/mes-demandes"
+                        ).permitAll()
+
                         .anyRequest().authenticated())
                 .formLogin(form -> form
                         .loginPage("/login")

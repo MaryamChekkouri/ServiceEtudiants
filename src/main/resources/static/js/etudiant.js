@@ -146,10 +146,88 @@ document.addEventListener("DOMContentLoaded", function () {
         document.getElementById("detailsForm");
 
     // ÉTAPE 1 : Identification.
-    identificationForm.addEventListener("submit", event => {
-        event.preventDefault();
-        afficherEtape(2);
-    });
+
+    identificationForm.addEventListener(
+        "submit",
+        async event => {
+
+            event.preventDefault();
+
+            const bouton =
+                identificationForm.querySelector(
+                    'button[type="submit"]'
+                );
+
+            const resultat =
+                document.getElementById("resultatIdentite");
+
+            resultat.hidden = true;
+            bouton.disabled = true;
+
+            const headers = {
+                "Content-Type": "application/json"
+            };
+
+            const csrfToken = document.querySelector(
+                'meta[name="_csrf"]'
+            );
+
+            const csrfHeader = document.querySelector(
+                'meta[name="_csrf_header"]'
+            );
+
+            if (csrfToken?.content && csrfHeader?.content) {
+                headers[csrfHeader.content] =
+                    csrfToken.content;
+            }
+
+            try {
+                const response = await fetch(
+                    "/api/etudiant/identite/verifier",
+                    {
+                        method: "POST",
+                        headers: headers,
+                        credentials: "same-origin",
+                        body: JSON.stringify({
+                            email:
+                                document.getElementById("email")
+                                    .value.trim(),
+
+                            numeroApogee:
+                                document.getElementById("apogee")
+                                    .value.trim(),
+
+                            cin:
+                                document.getElementById("cin")
+                                    .value.trim()
+                        })
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error(
+                        "Informations étudiantes incorrectes. " +
+                        "Vérifiez votre email, Apogée et CIN."
+                    );
+                }
+
+                afficherEtape(2);
+
+            } catch (error) {
+
+                resultat.className =
+                    "alert alert-danger mt-3";
+
+                resultat.textContent = error.message;
+
+                resultat.hidden = false;
+
+            } finally {
+                bouton.disabled = false;
+            }
+        }
+    );
+
 
     // ÉTAPE 2 : Choix du document.
     documentForm.addEventListener("submit", event => {
