@@ -1,10 +1,10 @@
-
 package ma.universite.gestion_scolarite.service;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
@@ -15,54 +15,67 @@ import org.springframework.stereotype.Service;
 @Service
 public class PdfAttestationService {
 
-    public String genererPdf(Demande demande) {
+    /*
+     * Génère le PDF et retourne directement son contenu.
+     * Utilisé pour le téléchargement/aperçu avant acceptation.
+     * Ne sauvegarde rien et ne modifie pas la demande.
+     */
+    public byte[] construirePdf(Demande demande) {
 
-        try {
+        String html = construireHtml(demande);
 
-            // 1. Créer le dossier de stockage
-            Path dossier = Paths.get("uploads", "attestations");
+        try (ByteArrayOutputStream output =
+                     new ByteArrayOutputStream()) {
 
-            Files.createDirectories(dossier);
+            PdfRendererBuilder builder = new PdfRendererBuilder();
 
-            // 2. Définir le nom du fichier
-            String nomFichier = "attestation-" + demande.getId() + ".pdf";
+            builder.withHtmlContent(html, null);
+            builder.toStream(output);
+            builder.run();
 
-            Path cheminFichier = dossier.resolve(nomFichier);
-
-            // 3. Construire le contenu HTML
-            String html = construireHtml(demande);
-
-            // 4. Transformer le HTML en PDF
-            try (ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-
-                PdfRendererBuilder builder = new PdfRendererBuilder();
-
-                builder.withHtmlContent(html, null);
-
-                builder.toStream(output);
-
-                builder.run();
-
-                // 5. Enregistrer le PDF sur le disque
-                Files.write(cheminFichier, output.toByteArray());
-            }
-
-            // 6. Retourner le chemin du fichier
-            return cheminFichier.toAbsolutePath()
-                    .normalize()
-                    .toString()
-                    .replace("\\", "/");
+            return output.toByteArray();
 
         } catch (Exception e) {
-
-            throw new RuntimeException(
-                    "Erreur lors de la génération du PDF : " + e.getMessage(),
+            throw new IllegalStateException(
+                    "Erreur lors de la génération de l'attestation : "
+                            + e.getMessage(),
                     e
             );
         }
     }
 
-    // Construire le contenu de l'attestation
+    /*
+     * Génère et sauvegarde le PDF officiel après acceptation.
+     * Retourne le chemin du fichier sauvegardé.
+     */
+    public String genererPdf(Demande demande) {
+
+        try {
+            Path dossier = Path.of("uploads", "attestations");
+
+            Files.createDirectories(dossier);
+
+            Path fichier = dossier.resolve(
+                    "attestation-" + demande.getId() + ".pdf"
+            );
+
+            byte[] contenu = construirePdf(demande);
+
+            Files.write(fichier, contenu);
+
+            return fichier.toAbsolutePath()
+                    .normalize()
+                    .toString()
+                    .replace("\\", "/");
+
+        } catch (IOException e) {
+            throw new IllegalStateException(
+                    "Impossible d'enregistrer l'attestation PDF.",
+                    e
+            );
+        }
+    }
+
     private String construireHtml(Demande demande) {
 
         String libelle = demande.getTypeDocument().getLibelle();
@@ -94,14 +107,19 @@ public class PdfAttestationService {
                     + ", est inscrit(e) dans notre établissement.";
         }
 
-        // Récupérer la date de décision
+        /*
+         * Avant acceptation, la date de décision est nulle.
+         * On affiche donc la date du jour sur le PDF téléchargé.
+         * Après acceptation, on utilise la vraie date de décision.
+         */
         String date = demande.getDateDecision() == null
-                ? ""
+                ? LocalDate.now().format(
+                DateTimeFormatter.ofPattern("dd/MM/yyyy")
+        )
                 : demande.getDateDecision().format(
                 DateTimeFormatter.ofPattern("dd/MM/yyyy")
         );
 
-        // Modèle HTML de l'attestation
         return """
                 <!DOCTYPE html>
                 <html>
@@ -165,7 +183,6 @@ public class PdfAttestationService {
         );
     }
 
-    // Échapper les caractères spéciaux HTML
     private String echapper(String texte) {
 
         if (texte == null) {
