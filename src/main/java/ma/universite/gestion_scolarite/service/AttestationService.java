@@ -1,16 +1,15 @@
-
 package ma.universite.gestion_scolarite.service;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import ma.universite.gestion_scolarite.dto.DemandeListeDto;
 import ma.universite.gestion_scolarite.dto.DemandeDetailDto;
+import ma.universite.gestion_scolarite.dto.DemandeHistoriqueDto;
+import ma.universite.gestion_scolarite.dto.DemandeListeDto;
+import ma.universite.gestion_scolarite.dto.FiltreDemandeForm;
 import ma.universite.gestion_scolarite.entity.Demande;
 import ma.universite.gestion_scolarite.entity.EtatDemande;
-
-
-
 import ma.universite.gestion_scolarite.repository.DemandeRepository;
 import ma.universite.gestion_scolarite.repository.InformationSupplementaireRepository;
 import ma.universite.gestion_scolarite.repository.PieceJointeRepository;
@@ -19,9 +18,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-import java.time.LocalDate;
-import ma.universite.gestion_scolarite.dto.DemandeHistoriqueDto;
-import ma.universite.gestion_scolarite.dto.FiltreDemandeForm;
+
 @Service
 public class AttestationService {
 
@@ -47,34 +44,52 @@ public class AttestationService {
         this.emailEtudiantService = emailEtudiantService;
     }
 
+    // Liste des demandes
     @Transactional(readOnly = true)
-    public List<DemandeListeDto> listerDemandes(FiltreDemandeForm filtre) {
+    public List<DemandeListeDto> listerDemandes(
+            FiltreDemandeForm filtre) {
+
         List<EtatDemande> etats = filtre.getEtat() == null
                 ? List.of(EtatDemande.values())
                 : List.of(filtre.getEtat());
 
-        return rechercher(filtre, etats).stream()
+        return rechercher(filtre, etats)
+                .stream()
                 .map(DemandeListeDto::depuis)
                 .toList();
     }
 
+    // Historique des demandes traitées
     @Transactional(readOnly = true)
-    public List<DemandeHistoriqueDto> listerHistorique(FiltreDemandeForm filtre) {
+    public List<DemandeHistoriqueDto> listerHistorique(
+            FiltreDemandeForm filtre) {
+
         List<EtatDemande> etats =
-                filtre.getEtat() == null || filtre.getEtat() == EtatDemande.EN_ATTENTE
-                        ? List.of(EtatDemande.ACCEPTEE, EtatDemande.REFUSEE)
+                filtre.getEtat() == null
+                        || filtre.getEtat() == EtatDemande.EN_ATTENTE
+                        ? List.of(
+                        EtatDemande.ACCEPTEE,
+                        EtatDemande.REFUSEE
+                )
                         : List.of(filtre.getEtat());
 
-        return rechercher(filtre, etats).stream()
+        return rechercher(filtre, etats)
+                .stream()
                 .map(DemandeHistoriqueDto::depuis)
                 .toList();
     }
 
-    private List<Demande> rechercher(FiltreDemandeForm filtre, List<EtatDemande> etats) {
+    private List<Demande> rechercher(
+            FiltreDemandeForm filtre,
+            List<EtatDemande> etats) {
+
         LocalDate debut = filtre.getDateDebut() != null
-                ? filtre.getDateDebut() : LocalDate.of(2000, 1, 1);
+                ? filtre.getDateDebut()
+                : LocalDate.of(2000, 1, 1);
+
         LocalDate fin = filtre.getDateFin() != null
-                ? filtre.getDateFin() : LocalDate.of(2999, 12, 31);
+                ? filtre.getDateFin()
+                : LocalDate.of(2999, 12, 31);
 
         return demandeRepository.rechercher(
                 NOM_SERVICE,
@@ -94,32 +109,31 @@ public class AttestationService {
     @Transactional(readOnly = true)
     public DemandeDetailDto trouverDetail(Long id) {
 
-        Demande demande = demandeRepository
-                .findByIdAndTypeDocument_Service_Nom(id, NOM_SERVICE)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Demande d'attestation introuvable"
-                ));
+        Demande demande = chercherDemande(id);
 
         List<DemandeDetailDto.InformationDto> informations =
                 informationRepository.findByDemande_Id(id)
                         .stream()
-                        .map(info -> new DemandeDetailDto.InformationDto(
-                                info.getNomChamp(),
-                                info.getValeur()
-                        ))
+                        .map(info ->
+                                new DemandeDetailDto.InformationDto(
+                                        info.getNomChamp(),
+                                        info.getValeur()
+                                )
+                        )
                         .toList();
 
         List<DemandeDetailDto.PieceJointeDto> piecesJointes =
                 pieceJointeRepository.findByDemande_Id(id)
                         .stream()
-                        .map(piece -> new DemandeDetailDto.PieceJointeDto(
-                                piece.getId(),
-                                piece.getNomFichier(),
-                                piece.getCategorie(),
-                                piece.getTypeMime(),
-                                piece.getDateDepot()
-                        ))
+                        .map(piece ->
+                                new DemandeDetailDto.PieceJointeDto(
+                                        piece.getId(),
+                                        piece.getNomFichier(),
+                                        piece.getCategorie(),
+                                        piece.getTypeMime(),
+                                        piece.getDateDepot()
+                                )
+                        )
                         .toList();
 
         return DemandeDetailDto.depuis(
@@ -127,6 +141,18 @@ public class AttestationService {
                 informations,
                 piecesJointes
         );
+    }
+
+    /*
+     * Télécharger l'attestation demandée.
+     * La génération du PDF ne change pas l'état de la demande.
+     */
+    @Transactional(readOnly = true)
+    public byte[] genererApercu(Long id) {
+
+        Demande demande = chercherDemande(id);
+
+        return pdfAttestationService.construirePdf(demande);
     }
 
     // Refuser une demande
@@ -139,12 +165,7 @@ public class AttestationService {
             );
         }
 
-        Demande demande = demandeRepository
-                .findByIdAndTypeDocument_Service_Nom(id, NOM_SERVICE)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Demande d'attestation introuvable"
-                ));
+        Demande demande = chercherDemande(id);
 
         if (demande.getEtat() != EtatDemande.EN_ATTENTE) {
             throw new IllegalStateException(
@@ -161,16 +182,17 @@ public class AttestationService {
         envoyerEtEnregistrerEmail(demande);
     }
 
-    // Accepter une demande
+    /*
+     * Accepter une demande :
+     * 1. Générer le PDF officiel.
+     * 2. Sauvegarder son chemin.
+     * 3. Changer l'état en ACCEPTEE.
+     * 4. Envoyer l'email à l'étudiant.
+     */
     @Transactional
     public void accepterDemande(Long id) {
 
-        Demande demande = demandeRepository
-                .findByIdAndTypeDocument_Service_Nom(id, NOM_SERVICE)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Demande d'attestation introuvable"
-                ));
+        Demande demande = chercherDemande(id);
 
         if (demande.getEtat() != EtatDemande.EN_ATTENTE) {
             throw new IllegalStateException(
@@ -178,22 +200,17 @@ public class AttestationService {
             );
         }
 
-        // 1. Enregistrer la date de décision
         demande.setDateDecision(LocalDateTime.now());
 
-        // 2. Générer le PDF
-        String cheminPdf = pdfAttestationService.genererPdf(demande);
+        String cheminPdf =
+                pdfAttestationService.genererPdf(demande);
 
-        // 3. Enregistrer le chemin du PDF
         demande.setCheminPdf(cheminPdf);
-
-        // 4. Accepter la demande
         demande.setEtat(EtatDemande.ACCEPTEE);
         demande.setMotifRefus(null);
 
         demandeRepository.save(demande);
 
-        // 5. Envoyer l'email
         envoyerEtEnregistrerEmail(demande);
     }
 
@@ -201,7 +218,6 @@ public class AttestationService {
     private boolean envoyerEtEnregistrerEmail(Demande demande) {
 
         try {
-
             emailEtudiantService.envoyerDecision(demande);
 
             demande.setEmailEnvoye(true);
@@ -211,7 +227,6 @@ public class AttestationService {
 
             demande.setEmailEnvoye(false);
             demande.setErreurEmail(e.getMessage());
-
         }
 
         demandeRepository.save(demande);
@@ -223,12 +238,7 @@ public class AttestationService {
     @Transactional
     public boolean renvoyerEmail(Long id) {
 
-        Demande demande = demandeRepository
-                .findByIdAndTypeDocument_Service_Nom(id, NOM_SERVICE)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Demande d'attestation introuvable"
-                ));
+        Demande demande = chercherDemande(id);
 
         if (demande.getEtat() == EtatDemande.EN_ATTENTE) {
             throw new IllegalStateException(
@@ -245,32 +255,51 @@ public class AttestationService {
         return envoyerEtEnregistrerEmail(demande);
     }
 
+    private Demande chercherDemande(Long id) {
+
+        return demandeRepository
+                .findByIdAndTypeDocument_Service_Nom(
+                        id,
+                        NOM_SERVICE
+                )
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Demande d'attestation introuvable."
+                        )
+                );
+    }
 
     @Transactional(readOnly = true)
     public long compterTotal() {
-        return demandeRepository.countByTypeDocument_Service_Nom(NOM_SERVICE);
+        return demandeRepository
+                .countByTypeDocument_Service_Nom(NOM_SERVICE);
     }
 
     @Transactional(readOnly = true)
     public long compterEnAttente() {
-        return demandeRepository.countByTypeDocument_Service_NomAndEtat(
-                NOM_SERVICE, EtatDemande.EN_ATTENTE
-        );
+        return demandeRepository
+                .countByTypeDocument_Service_NomAndEtat(
+                        NOM_SERVICE,
+                        EtatDemande.EN_ATTENTE
+                );
     }
 
     @Transactional(readOnly = true)
     public long compterAcceptees() {
-        return demandeRepository.countByTypeDocument_Service_NomAndEtat(
-                NOM_SERVICE, EtatDemande.ACCEPTEE
-        );
+        return demandeRepository
+                .countByTypeDocument_Service_NomAndEtat(
+                        NOM_SERVICE,
+                        EtatDemande.ACCEPTEE
+                );
     }
 
     @Transactional(readOnly = true)
     public long compterRefusees() {
-        return demandeRepository.countByTypeDocument_Service_NomAndEtat(
-                NOM_SERVICE, EtatDemande.REFUSEE
-        );
+        return demandeRepository
+                .countByTypeDocument_Service_NomAndEtat(
+                        NOM_SERVICE,
+                        EtatDemande.REFUSEE
+                );
     }
-
-
 }
