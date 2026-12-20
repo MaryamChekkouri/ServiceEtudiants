@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Cartes + graphiques -->
+<section th:fragment="stats(stats, titreGroupes)">
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg">
+            <div class="kpi kpi-bleu">
+                <div class="kpi-label">Total des demandes</div>
+                <div class="kpi-valeur" th:text="${stats.total()}">0</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg">
+            <div class="kpi kpi-attente">
+                <div class="kpi-label">En attente</div>
+                <div class="kpi-valeur" th:text="${stats.enAttente()}">0</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg">
+            <div class="kpi kpi-ok">
+                <div class="kpi-label">Acceptées</div>
+                <div class="kpi-valeur" th:text="${stats.acceptees()}">0</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg">
+            <div class="kpi kpi-ko">
+                <div class="kpi-label">Refusées</div>
+                <div class="kpi-valeur" th:text="${stats.refusees()}">0</div>
+            </div>
+        </div>
+        <div class="col-12 col-lg">
+            <div class="kpi kpi-recl">
+                <div class="kpi-label">Réclamations à traiter</div>
+                <div class="kpi-valeur" th:text="${stats.reclamationsATraiter()}">0</div>
+                <div class="kpi-note">sur <span th:text="${stats.reclamationsTotal()}">0</span> reçues</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h2 class="h6 fw-semibold mb-3">Répartition par état</h2>
+                    <div class="graphe graphe-rond"><canvas id="graphEtat"></canvas></div>
+                    <div class="mt-3">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span>Taux de traitement</span>
+                            <strong th:text="${stats.tauxTraitement()} + ' %'">0 %</strong>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar bg-success" role="progressbar"
+                                 th:style="'width:' + ${stats.tauxTraitement()} + '%'"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h2 class="h6 fw-semibold mb-3">Demandes reçues, 14 derniers jours</h2>
+                    <div class="graphe"><canvas id="graphJours"></canvas></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <h2 class="h6 fw-semibold mb-3" th:text="${titreGroupes}">Demandes par service</h2>
+            <div class="graphe"><canvas id="graphGroupes"></canvas></div>
+        </div>
+    </div>
+
+    <!-- Réclamations -->
+    <h2 class="h5 fw-bold mt-2 mb-3">Réclamations</h2>
+    <div class="row g-3 mb-4">
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h3 class="h6 fw-semibold mb-3">Par statut</h3>
+                    <div class="graphe graphe-rond"><canvas id="graphRecStatut"></canvas></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h3 class="h6 fw-semibold mb-3">Par motif</h3>
+                    <div class="graphe graphe-rond"><canvas id="graphRecMotif"></canvas></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h3 class="h6 fw-semibold mb-3"
+                        th:text="${#strings.replace(titreGroupes, 'Demandes', 'Réclamations')}">Réclamations par service</h3>
+                    <div class="graphe graphe-rond"><canvas id="graphRecGroupes"></canvas></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Demandes en attente (les traitées sont dans l'historique) -->
+<section th:fragment="aTraiter(demandes, base)" class="card border-0 shadow-sm mb-4">
+    <div class="card-body pb-0 d-flex justify-content-between align-items-center">
+        <h2 class="h6 fw-semibold m-0">En attente de décision</h2>
+        <span class="badge text-bg-warning" th:text="${#lists.size(demandes)}">0</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 mt-2">
+            <thead class="table-light">
+            <tr><th>Étudiant</th><th>Apogée</th><th>Document</th><th>Reçue le</th><th class="text-end"></th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="d : ${demandes}">
+                <td>
+                    <div th:text="${d.prenomEtudiant + ' ' + d.nomEtudiant}">Prénom Nom</div>
+                    <small class="text-secondary" th:text="${d.email}">email</small>
+                </td>
+                <td th:text="${d.numeroApogee}">40000001</td>
+                <td th:text="${d.typeDocument}">Document</td>
+                <td th:text="${#temporals.format(d.dateSoumission, 'dd/MM/yyyy HH:mm')}">date</td>
+                <td class="text-end">
+                    <a th:href="@{${base} + '/' + ${d.id}}" class="btn btn-sm btn-primary">Traiter</a>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(demandes)}">
+                <td colspan="5" class="text-center text-secondary py-4">Aucune demande en attente.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Scripts des graphiques, à placer juste avant </body> -->
+<th:block th:fragment="scripts(stats)">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script th:src="@{/js/dashboard-charts.js}"></script>
+    <script th:inline="javascript">
+        afficherGraphiques({
+            enAttente: /*[[${stats.enAttente()}]]*/ 0,
+            acceptees: /*[[${stats.acceptees()}]]*/ 0,
+            refusees: /*[[${stats.refusees()}]]*/ 0,
+            joursLabels: /*[[${stats.joursLabels()}]]*/ [],
+            joursValeurs: /*[[${stats.joursValeurs()}]]*/ [],
+            groupesLabels: /*[[${stats.groupesLabels()}]]*/ [],
+            groupesEnAttente: /*[[${stats.groupesEnAttente()}]]*/ [],
+            groupesAcceptees: /*[[${stats.groupesAcceptees()}]]*/ [],
+            groupesRefusees: /*[[${stats.groupesRefusees()}]]*/ [],
+            recEnAttente: /*[[${stats.reclamationsEnAttente()}]]*/ 0,
+            recEnCours: /*[[${stats.reclamationsEnCours()}]]*/ 0,
+            recTraitees: /*[[${stats.reclamationsTraitees()}]]*/ 0,
+            recRetard: /*[[${stats.reclamationsRetard()}]]*/ 0,
+            recRefus: /*[[${stats.reclamationsRefus()}]]*/ 0,
+            groupesReclamations: /*[[${stats.groupesReclamations()}]]*/ []
+        });
+    </script>
+</th:block>
+
+</body>
+</html>

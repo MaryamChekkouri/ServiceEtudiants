@@ -8,7 +8,7 @@ public record ReclamationDto(
         Long id, String motif, String message, StatutReclamation statut,
         String reponse, LocalDateTime dateCreation, Long idDemande,
         String referenceSuivi, String typeDocument, String etudiant,
-        String numeroApogee, String email) {
+        String numeroApogee, String email, String preuveNom) {
 
     public static ReclamationDto depuis(Reclamation r) {
         var demande = r.getDemande();
@@ -19,6 +19,6 @@ public record ReclamationDto(
                 r.getReponse(), r.getDateCreation(), demande.getId(),
                 demande.getReferenceSuivi(), demande.getTypeDocument().getLibelle(),
                 etudiant.getPrenom() + " " + etudiant.getNom(),
-                etudiant.getNumeroApogee(), etudiant.getEmail());
+                etudiant.getNumeroApogee(), etudiant.getEmail(), r.getPreuveNom());
     }
 }

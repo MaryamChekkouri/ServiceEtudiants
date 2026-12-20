@@ -56,12 +56,10 @@ public class SecurityConfig {
                                 "/demandes/**", "/reclamations/**").permitAll()
                         .requestMatchers("/login", "/error", "/css/**", "/js/**",
                                 "/images/**", "/favicon.ico").permitAll()
-                        // Les contrôleurs vérifient la session pour les données de suivi et réclamation.
+                        // API de l'espace étudiant (sans compte).
                         .requestMatchers(HttpMethod.POST, "/api/etudiant/demandes",
-                                "/api/etudiant/suivi/demander-code",
-                                "/api/etudiant/suivi/verifier-code",
-                                "/api/etudiant/reclamations").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/etudiant/suivi/etat",
+                                "/api/etudiant/identite/verifier",
+                                "/api/etudiant/suivi/rechercher",
                                 "/api/etudiant/reclamations").permitAll()
                         // Administration generale
                         .requestMatchers("/admin/**").hasRole("ADMIN_GENERAL")
@@ -70,17 +68,6 @@ public class SecurityConfig {
                         .requestMatchers("/gestionnaire/releves/**").hasAuthority("SERVICE_RELEVES")
                         .requestMatchers("/gestionnaire/stages/**").hasAuthority("SERVICE_STAGES")
                         .requestMatchers("/gestionnaire/**").hasRole("ADMIN_SERVICE")
-
-                        .requestMatchers(
-                                HttpMethod.POST,
-                                "/api/etudiant/identite/verifier",
-                                "/api/etudiant/suivi/selectionner-demande"
-                        ).permitAll()
-
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                "/api/etudiant/suivi/mes-demandes"
-                        ).permitAll()
 
                         .anyRequest().authenticated())
                 .formLogin(form -> form

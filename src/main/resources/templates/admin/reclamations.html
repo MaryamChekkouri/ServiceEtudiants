@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Réclamations')}"></head>
+<body class="bg-light">
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<main class="container py-4">
+    <div class="mb-4">
+        <h1 class="h3 fw-bold mb-1">Réclamations</h1>
+        <p class="text-secondary mb-0">Consultation des réclamations de tous les services.</p>
+    </div>
+
+    <form th:action="@{/admin/reclamations}" method="get" class="card border-0 shadow-sm mb-4">
+        <div class="card-body row g-3 align-items-end">
+            <div class="col-md-5">
+                <label for="service" class="form-label">Service</label>
+                <select id="service" name="service" class="form-select" onchange="this.form.submit()">
+                    <option value="">Tous les services</option>
+                    <option th:each="s : ${services}" th:value="${s.id}" th:text="${s.nom}"
+                            th:selected="${serviceChoisi != null and serviceChoisi == s.id}">Service</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label for="statut" class="form-label">Statut</label>
+                <select id="statut" name="statut" class="form-select" onchange="this.form.submit()">
+                    <option value="">Tous</option>
+                    <option value="EN_ATTENTE" th:selected="${statutChoisi?.name() == 'EN_ATTENTE'}">En attente</option>
+                    <option value="EN_COURS" th:selected="${statutChoisi?.name() == 'EN_COURS'}">En cours</option>
+                    <option value="TRAITEE" th:selected="${statutChoisi?.name() == 'TRAITEE'}">Traitée</option>
+                </select>
+            </div>
+            <div class="col-md-3 text-md-end">
+                <span class="text-secondary small" th:text="${#lists.size(reclamations)} + ' réclamation(s)'">0 réclamation(s)</span>
+            </div>
+        </div>
+    </form>
+
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Demande</th><th>Étudiant</th><th>Service</th><th>Motif</th>
+                    <th>Message</th><th>Reçue le</th><th>Statut</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="r : ${reclamations}">
+                    <td class="small text-break" th:text="${r.referenceDemande()}">REF</td>
+                    <td>
+                        <div th:text="${r.etudiant()}">Prénom Nom</div>
+                        <small class="text-secondary" th:text="${r.numeroApogee()}">Apogée</small>
+                    </td>
+                    <td>
+                        <div th:text="${r.service()}">Service</div>
+                        <small class="text-secondary" th:text="${r.document()}">Document</small>
+                    </td>
+                    <td th:text="${r.motif() == 'RETARD' ? 'Retard' : 'Refus'}">Motif</td>
+                    <td>
+                        <div class="text-truncate" style="max-width: 260px;"
+                             th:text="${r.message()}" th:title="${r.message()}">Message</div>
+                        <a th:if="${r.preuveNom() != null}" class="small d-block"
+                           th:href="@{/admin/reclamations/{id}/preuve(id=${r.idReclamation()})}"
+                           target="_blank" rel="noopener">Voir la pièce jointe</a>
+                        <small th:if="${r.reponse() != null}" class="text-success d-block text-truncate"
+                               style="max-width: 260px;" th:title="${r.reponse()}"
+                               th:text="'Réponse : ' + ${r.reponse()}">Réponse</small>
+                    </td>
+                    <td th:text="${#temporals.format(r.dateCreation(), 'dd/MM/yyyy HH:mm')}">date</td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${r.statut() == 'TRAITEE' ? 'text-bg-success' : (r.statut() == 'EN_COURS' ? 'text-bg-info' : 'text-bg-warning')}"
+                              th:text="${r.statut() == 'TRAITEE' ? 'Traitée' : (r.statut() == 'EN_COURS' ? 'En cours' : 'En attente')}">Statut</span>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(reclamations)}">
+                    <td colspan="7" class="text-center text-secondary py-5">Aucune réclamation.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+</body>
+</html>

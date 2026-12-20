@@ -1,190 +1,134 @@
-
 <!DOCTYPE html>
-<html lang="fr"
-      xmlns:th="http://www.thymeleaf.org">
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Réclamations - ENSA Tétouan</title>
+    <title>Réclamation - ENSA Tétouan</title>
 
-    <meta name="_csrf"
-          th:content="${_csrf != null ? _csrf.token : ''}">
-    <meta name="_csrf_header"
-          th:content="${_csrf != null ? _csrf.headerName : ''}">
+    <meta name="_csrf" th:content="${_csrf != null ? _csrf.token : ''}">
+    <meta name="_csrf_header" th:content="${_csrf != null ? _csrf.headerName : ''}">
 
-    <link rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
-
-    <link rel="stylesheet" href="/css/etudiant.css">
-    <script src="/js/reclamation.js" defer></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" th:href="@{/css/etudiant.css}" href="/css/etudiant.css">
+    <script th:src="@{/js/reclamation.js}" src="/js/reclamation.js" defer></script>
 </head>
 
 <body>
 
 <header class="site-header">
-    <div class="container py-3 d-flex
-                justify-content-between align-items-center
-                flex-wrap gap-3">
-
+    <div class="container d-flex justify-content-between align-items-center py-3 flex-wrap gap-3">
         <div class="brand">
             <strong>ENSA<br>TÉTOUAN</strong>
             <span>Services pour les étudiants</span>
         </div>
 
         <nav class="d-flex gap-3">
-            <a href="/">Accueil</a>
-            <a href="/suivi">Suivi</a>
-            <a href="/reclamation" class="active">
-                Réclamations
-            </a>
+            <a th:href="@{/}">Accueil</a>
+            <a th:href="@{/suivi}">Suivre une demande</a>
+            <a th:href="@{/reclamation}" class="active">Réclamations</a>
         </nav>
-
     </div>
 </header>
 
 <main class="container py-4">
 
-    <section class="hero p-4 p-md-5 rounded-3">
+    <section class="hero p-4 rounded-3">
         <small>ESPACE ÉTUDIANT</small>
-
-        <h1 class="mt-3">
-            Déposer une réclamation
-        </h1>
-
-        <p>
-            Signalez un retard ou contestez le refus
-            de votre demande administrative.
-        </p>
+        <h1 class="mt-3">Faire une réclamation</h1>
+        <p>Une demande en retard ou refusée ? Signalez-le au service concerné.</p>
     </section>
 
-    <div id="accesRefuse"
-         class="alert alert-warning mt-4"
-         hidden>
+    <div class="row g-4 mt-2">
 
-        Vous devez d'abord vérifier votre demande
-        à l'aide du code reçu par email.
+        <div class="col-lg-8">
+            <div class="form-card p-4 rounded-3">
 
-        <a href="/suivi" class="alert-link">
-            Accéder au suivi
-        </a>
-    </div>
+                <form id="reclamationForm" novalidate>
 
-    <div id="espaceReclamation" hidden>
+                    <!-- Mêmes informations que pour une demande -->
+                    <fieldset class="mb-4">
+                        <legend class="h6 d-flex justify-content-between align-items-center">
+                            <span>Vos informations</span>
+                            <span id="etatIdentite" class="small fw-normal" aria-live="polite"></span>
+                        </legend>
 
-        <div class="row g-4 mt-2">
-
-            <div class="col-lg-8">
-
-                <div class="form-card p-4 rounded-3">
-
-                    <h2 class="h5 mb-3">
-                        Nouvelle réclamation
-                    </h2>
-
-                    <p class="text-muted">
-                        Demande concernée :
-                        <strong id="referenceDemande"></strong>
-                    </p>
-
-                    <form id="reclamationForm">
-
-                        <div class="mb-3">
-
-                            <label for="motif"
-                                   class="form-label">
-                                Motif de réclamation
-                            </label>
-
-                            <select id="motif"
-                                    class="form-select"
-                                    required>
-                                <option value="">
-                                    -- Choisir un motif --
-                                </option>
-                            </select>
-
-                        </div>
-
-                        <div class="mb-3">
-
-                            <label for="message"
-                                   class="form-label">
-                                Description du problème
-                            </label>
-
-                            <textarea id="message"
-                                      class="form-control"
-                                      rows="6"
-                                      minlength="10"
-                                      maxlength="2000"
-                                      placeholder="Expliquez votre situation..."
-                                      required></textarea>
-
-                            <div class="form-text">
-                                Entre 10 et 2000 caractères.
+                        <div class="row g-3">
+                            <div class="col-md-12">
+                                <label for="email" class="form-label">Adresse e-mail</label>
+                                <input type="email" class="form-control" id="email" name="email"
+                                       placeholder="exemple@etu.uae.ac.ma" autocomplete="email" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="apogee" class="form-label">Numéro Apogée</label>
+                                <input type="text" class="form-control" id="apogee" name="numeroApogee"
+                                       maxlength="20" placeholder="Votre numéro Apogée" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="cin" class="form-label">CIN</label>
+                                <input type="text" class="form-control" id="cin" name="cin"
+                                       maxlength="10" placeholder="Votre CIN" required>
                             </div>
                         </div>
+                    </fieldset>
 
-                        <button id="envoyerReclamation"
-                                type="submit"
-                                class="btn btn-primary">
-                            Envoyer la réclamation
+                    <!-- Un bloc par demande : référence, motif (automatique) et message -->
+                    <fieldset class="mb-3">
+                        <legend class="h6">Demande(s) concernée(s)</legend>
+                        <p class="small text-secondary mb-3">
+                            Pour chaque demande, entrez sa référence et votre message.
+                            Le motif est choisi automatiquement selon l'état de la demande.
+                        </p>
+
+                        <div id="listeBlocs"></div>
+
+                        <button type="button" id="ajouterBloc" class="btn btn-link px-0">
+                            + Ajouter une autre demande
                         </button>
+                    </fieldset>
 
-                    </form>
+                    <button type="submit" id="envoyerReclamation" class="btn btn-primary px-4">
+                        Envoyer la réclamation
+                    </button>
 
-                    <div id="resultatReclamation"
-                         class="alert mt-3"
-                         role="status"
-                         aria-live="polite"
-                         hidden>
+                    <div id="resultatReclamation" class="alert mt-3" role="alert" aria-live="polite" hidden></div>
+                </form>
+
+                <!-- Confirmation après envoi -->
+                <section id="confirmationReclamation" hidden>
+                    <div class="confirmation-icon">✓</div>
+                    <h2 class="h4 text-center mt-3">Réclamation envoyée</h2>
+                    <p class="text-center text-secondary">
+                        Le service concerné vous répondra par e-mail.
+                    </p>
+                    <ul id="listeCreees" class="list-group mb-4"></ul>
+                    <div class="text-center">
+                        <a th:href="@{/reclamation}" class="btn btn-outline-primary">Nouvelle réclamation</a>
+                        <a th:href="@{/}" class="btn btn-outline-secondary">Retour à l'accueil</a>
                     </div>
+                </section>
 
-                </div>
             </div>
-
-            <aside class="col-lg-4">
-                <div class="info-card p-4 rounded-3">
-
-                    <h3 class="h6">
-                        Informations importantes
-                    </h3>
-
-                    <p>
-                        Une réclamation est associée
-                        à une demande existante.
-                    </p>
-
-                    <p>
-                        Le service administratif
-                        concerné pourra consulter
-                        et traiter votre message.
-                    </p>
-
-                </div>
-            </aside>
         </div>
 
-        <section class="form-card p-4 rounded-3 mt-4">
-
-            <h2 class="h5 mb-3">
-                Historique de vos réclamations
-            </h2>
-
-            <div id="historiqueReclamations">
-                Chargement...
+        <aside class="col-lg-4">
+            <div class="info-card p-4 rounded-3">
+                <h3 class="h6 mb-4">Bon à savoir</h3>
+                <p><strong>Demande en attente</strong> : la réclamation porte sur le retard.</p>
+                <p><strong>Demande refusée</strong> : la réclamation conteste le refus. Vous pouvez joindre
+                    un document qui prouve votre situation (PDF, JPG ou PNG).</p>
+                <p>Une demande acceptée ne peut pas faire l'objet d'une réclamation.</p>
+                <p>Chaque demande indiquée est envoyée au service qui la traite.</p>
+                <p>Une seule réclamation peut être ouverte à la fois pour une même demande.</p>
             </div>
-
-        </section>
+        </aside>
 
     </div>
 </main>
 
 <footer class="text-center py-4">
-    ENSA Tétouan — Services administratifs
+    ENSA Tétouan, services administratifs
 </footer>
 
 </body>

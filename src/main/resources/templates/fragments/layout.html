@@ -3,18 +3,147 @@
 <head th:fragment="head(titre)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="${titre} + ' - Services pour les étudiants'">Services pour les étudiants</title>
+    <title th:text="${titre} + ' - ENSA Tétouan'">ENSA Tétouan</title>
+    <link rel="icon" th:href="@{/images/logo-ensat.png}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link th:href="@{/css/admin.css}" rel="stylesheet">
+    <link th:href="@{/css/dashboard.css}" rel="stylesheet">
+    <script th:src="@{/js/pagination.js}" defer></script>
 </head>
 <body>
-<nav th:fragment="navbar" class="navbar navbar-dark bg-dark px-3">
-    <a class="navbar-brand" th:href="@{/}">ENSA Tétouan - Services pour les étudiants</a>
-    <div sec:authorize="isAuthenticated()" class="d-flex align-items-center gap-3">
-        <span class="text-white-50" sec:authentication="name">admin</span>
-        <form th:action="@{/logout}" method="post" class="m-0">
-            <button type="submit" class="btn btn-outline-light btn-sm">Déconnexion</button>
-        </form>
-    </div>
-</nav>
+
+<!--
+    Le nom "navbar" est gardé pour ne pas modifier les pages.
+    Connecté : barre latérale à gauche. Non connecté (page de connexion) : simple bandeau avec le logo.
+-->
+<th:block th:fragment="navbar">
+
+    <header class="topbar-public" sec:authorize="!isAuthenticated()">
+        <a th:href="@{/}"><img th:src="@{/images/logo-ensat.png}" alt="ENSA Tétouan" class="logo"></a>
+    </header>
+
+    <th:block sec:authorize="isAuthenticated()">
+        <!-- Barre du haut, visible seulement sur petit écran -->
+        <header class="topbar-mobile">
+            <button type="button" class="btn btn-sm btn-light" id="ouvrirMenu" aria-label="Menu">
+                <i class="bi bi-list fs-4"></i>
+            </button>
+            <img th:src="@{/images/logo-ensat.png}" alt="ENSA Tétouan" class="logo">
+        </header>
+
+        <aside class="sidebar" id="sidebar">
+            <a th:href="@{/}" class="sidebar-logo">
+                <img th:src="@{/images/logo-ensat.png}" alt="ENSA Tétouan">
+            </a>
+            <div class="sidebar-titre">Services pour les étudiants</div>
+
+            <nav class="sidebar-menu">
+
+                <!-- Administrateur général -->
+                <th:block sec:authorize="hasRole('ADMIN_GENERAL')">
+                    <div class="menu-section">Administration</div>
+                    <a th:href="@{/admin}" th:data-prefix="@{/admin}">
+                        <i class="bi bi-speedometer2"></i> Tableau de bord</a>
+                    <a th:href="@{/admin/demandes}" th:data-prefix="@{/admin/demandes}">
+                        <i class="bi bi-inbox"></i> Demandes</a>
+                    <a th:href="@{/admin/reclamations}" th:data-prefix="@{/admin/reclamations}">
+                        <i class="bi bi-chat-left-text"></i> Réclamations</a>
+                    <a th:href="@{/admin/gestionnaires}" th:data-prefix="@{/admin/gestionnaires}">
+                        <i class="bi bi-people"></i> Gestionnaires</a>
+                    <a th:href="@{/admin/services}" th:data-prefix="@{/admin/services}">
+                        <i class="bi bi-diagram-3"></i> Services</a>
+                </th:block>
+
+                <!-- Gestionnaire des attestations -->
+                <th:block sec:authorize="hasAuthority('SERVICE_ATTESTATIONS')">
+                    <div class="menu-section">Attestations</div>
+                    <a th:href="@{/gestionnaire/dashboard}" th:data-prefix="@{/gestionnaire/dashboard}">
+                        <i class="bi bi-speedometer2"></i> Tableau de bord</a>
+                    <a th:href="@{/gestionnaire/attestations}" th:data-prefix="@{/gestionnaire/attestations}">
+                        <i class="bi bi-inbox"></i> Demandes à traiter</a>
+                    <a th:href="@{/gestionnaire/attestations/reclamations}"
+                       th:data-prefix="@{/gestionnaire/attestations/reclamations}">
+                        <i class="bi bi-chat-left-text"></i> Réclamations</a>
+                    <a th:href="@{/gestionnaire/attestations/historique}"
+                       th:data-prefix="@{/gestionnaire/attestations/historique}">
+                        <i class="bi bi-clock-history"></i> Historique</a>
+                </th:block>
+
+                <!-- Gestionnaire des relevés de notes -->
+                <th:block sec:authorize="hasAuthority('SERVICE_RELEVES')">
+                    <div class="menu-section">Relevés de notes</div>
+                    <a th:href="@{/gestionnaire/releves/dashboard}" th:data-prefix="@{/gestionnaire/releves/dashboard}">
+                        <i class="bi bi-speedometer2"></i> Tableau de bord</a>
+                    <a th:href="@{/gestionnaire/releves}" th:data-prefix="@{/gestionnaire/releves}">
+                        <i class="bi bi-inbox"></i> Demandes à traiter</a>
+                    <a th:href="@{/gestionnaire/releves/reclamations}"
+                       th:data-prefix="@{/gestionnaire/releves/reclamations}">
+                        <i class="bi bi-chat-left-text"></i> Réclamations</a>
+                    <a th:href="@{/gestionnaire/releves/historique}"
+                       th:data-prefix="@{/gestionnaire/releves/historique}">
+                        <i class="bi bi-clock-history"></i> Historique</a>
+                </th:block>
+
+                <!-- Gestionnaire des conventions de stage -->
+                <th:block sec:authorize="hasAuthority('SERVICE_STAGES')">
+                    <div class="menu-section">Conventions de stage</div>
+                    <a th:href="@{/gestionnaire/stages/dashboard}" th:data-prefix="@{/gestionnaire/stages/dashboard}">
+                        <i class="bi bi-speedometer2"></i> Tableau de bord</a>
+                    <a th:href="@{/gestionnaire/stages}" th:data-prefix="@{/gestionnaire/stages}">
+                        <i class="bi bi-inbox"></i> Demandes à traiter</a>
+                    <a th:href="@{/gestionnaire/stages/reclamations}"
+                       th:data-prefix="@{/gestionnaire/stages/reclamations}">
+                        <i class="bi bi-chat-left-text"></i> Réclamations</a>
+                    <a th:href="@{/gestionnaire/stages/historique}"
+                       th:data-prefix="@{/gestionnaire/stages/historique}">
+                        <i class="bi bi-clock-history"></i> Historique</a>
+                </th:block>
+            </nav>
+
+            <div class="sidebar-bas">
+                <div class="utilisateur">
+                    <i class="bi bi-person-circle"></i>
+                    <span sec:authentication="name">admin</span>
+                </div>
+                <form th:action="@{/logout}" method="post" class="m-0">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm w-100">
+                        <i class="bi bi-box-arrow-left"></i> Déconnexion
+                    </button>
+                </form>
+            </div>
+        </aside>
+        <div class="sidebar-fond" id="sidebarFond"></div>
+
+        <script>
+            (function () {
+                // Lien actif : celui dont le préfixe est le plus long et correspond à l'adresse.
+                var chemin = window.location.pathname, meilleur = null, taille = 0;
+                document.querySelectorAll('.sidebar-menu a[data-prefix]').forEach(function (lien) {
+                    lien.dataset.prefix.split(' ').forEach(function (p) {
+                        if ((chemin === p || chemin.startsWith(p + '/')) && p.length > taille) {
+                            meilleur = lien;
+                            taille = p.length;
+                        }
+                    });
+                });
+                if (meilleur) meilleur.classList.add('actif');
+
+                // Ouverture du menu sur mobile
+                var sidebar = document.getElementById('sidebar');
+                var fond = document.getElementById('sidebarFond');
+                document.getElementById('ouvrirMenu').addEventListener('click', function () {
+                    sidebar.classList.add('ouverte');
+                    fond.classList.add('visible');
+                });
+                fond.addEventListener('click', function () {
+                    sidebar.classList.remove('ouverte');
+                    fond.classList.remove('visible');
+                });
+            })();
+        </script>
+    </th:block>
+</th:block>
+
 </body>
 </html>

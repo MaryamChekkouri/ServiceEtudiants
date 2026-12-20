@@ -5,9 +5,8 @@
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 
 <main class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="mb-4">
         <h1 class="h3 mb-0">Historique des demandes</h1>
-        <a th:href="@{/gestionnaire/attestations}" class="btn btn-outline-primary">Retour à la liste</a>
     </div>
 
     <form th:replace="~{attestations/filtres :: filtres('/gestionnaire/attestations/historique', true)}"></form>

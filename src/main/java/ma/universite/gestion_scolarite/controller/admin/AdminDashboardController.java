@@ -16,7 +16,7 @@ public class AdminDashboardController {
 
     @GetMapping("/admin")
     public String dashboard(Model model) {
-        model.addAttribute("stats", statistiquesService.calculer());
+        model.addAttribute("stats", statistiquesService.globales());
         return "admin/dashboard";
     }
 }

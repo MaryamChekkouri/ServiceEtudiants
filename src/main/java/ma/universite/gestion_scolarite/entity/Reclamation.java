@@ -32,6 +32,16 @@ public class Reclamation {
     @Column(name = "date_reponse")
     private LocalDateTime dateReponse;
 
+    // Preuve jointe par l'étudiant (facultative, surtout pour contester un refus).
+    @Column(name = "preuve_nom", length = 255)
+    private String preuveNom;
+
+    @Column(name = "preuve_fichier", length = 100)
+    private String preuveFichier;
+
+    @Column(name = "preuve_type", length = 50)
+    private String preuveType;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "id_demande", nullable = false)
     private Demande demande;
@@ -58,4 +68,13 @@ public class Reclamation {
     public void setDemande(Demande demande) { this.demande = demande; }
     public Administrateur getAdministrateur() { return administrateur; }
     public void setAdministrateur(Administrateur administrateur) { this.administrateur = administrateur; }
+    public String getPreuveNom() { return preuveNom; }
+    public String getPreuveFichier() { return preuveFichier; }
+    public String getPreuveType() { return preuveType; }
+
+    public void setPreuve(String nom, String fichier, String type) {
+        this.preuveNom = nom;
+        this.preuveFichier = fichier;
+        this.preuveType = type;
+    }
 }

@@ -1,338 +1,129 @@
-
+/*
+ * Suivi par référence : on affiche seulement la demande de la référence saisie.
+ * Aucune session : chaque recherche est indépendante.
+ */
 document.addEventListener("DOMContentLoaded", () => {
 
-    const sectionIdentification =
-        document.getElementById("sectionIdentification");
+    const form = document.getElementById("rechercheForm");
+    const champ = document.getElementById("reference");
+    const bouton = form.querySelector('button[type="submit"]');
+    const message = document.getElementById("messageSuivi");
+    const section = document.getElementById("sectionResultat");
+    const zone = document.getElementById("carteDemande");
 
-    const sectionCode =
-        document.getElementById("sectionCode");
+    const ETATS = {
+        EN_ATTENTE: { texte: "En attente", classe: "text-bg-warning" },
+        ACCEPTEE: { texte: "Acceptée", classe: "text-bg-success" },
+        REFUSEE: { texte: "Refusée", classe: "text-bg-danger" }
+    };
 
-    const sectionResultat =
-        document.getElementById("sectionResultat");
-
-    const listeDemandes =
-        document.getElementById("listeDemandes");
-
-    const messageSuivi =
-        document.getElementById("messageSuivi");
-
-    const csrf = document.querySelector(
-        'meta[name="_csrf"]'
-    );
-
-    const csrfHeader = document.querySelector(
-        'meta[name="_csrf_header"]'
-    );
-
-    function afficherMessage(texte, erreur = false) {
-        messageSuivi.className = erreur
-            ? "alert alert-danger mt-3"
-            : "alert alert-info mt-3";
-
-        messageSuivi.textContent = texte;
-        messageSuivi.hidden = false;
+    function entetes() {
+        const h = { "Content-Type": "application/json" };
+        const token = document.querySelector('meta[name="_csrf"]');
+        const header = document.querySelector('meta[name="_csrf_header"]');
+        if (token?.content && header?.content) {
+            h[header.content] = token.content;
+        }
+        return h;
     }
 
-    function informationsEtudiant() {
-        return {
-            referenceSuivi:
-                document.getElementById("reference").value.trim(),
-
-            email:
-                document.getElementById("email").value.trim(),
-
-            numeroApogee:
-                document.getElementById("apogee").value.trim(),
-
-            cin:
-                document.getElementById("cin").value.trim()
-        };
+    function afficherMessage(type, texte) {
+        message.className = "alert mt-3 alert-" + type;
+        message.textContent = texte;
+        message.hidden = false;
     }
 
-    async function envoyer(route, donnees) {
-
-        const headers = {
-            "Content-Type": "application/json"
-        };
-
-        if (csrf?.content && csrfHeader?.content) {
-            headers[csrfHeader.content] = csrf.content;
-        }
-
-        const response = await fetch(route, {
-            method: "POST",
-            headers: headers,
-            credentials: "same-origin",
-            body: JSON.stringify(donnees)
-        });
-
-        if (!response.ok) {
-            throw new Error(
-                `Erreur HTTP ${response.status}`
-            );
-        }
-
-        return response.json();
+    function formaterDate(valeur) {
+        if (!valeur) return "-";
+        const d = new Date(valeur);
+        return d.toLocaleDateString("fr-FR") + " "
+            + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
     }
 
-    function creerTexte(tag, texte, classe = "") {
-        const element = document.createElement(tag);
+    // Construit la carte de la demande sans innerHTML (pas d'injection possible).
+    function carteDemande(d) {
+        const etat = ETATS[d.etat] || { texte: d.etat, classe: "text-bg-secondary" };
 
-        element.textContent = texte;
+        const carte = document.createElement("div");
+        carte.className = "border border-primary rounded-3 p-3 bg-white";
 
-        if (classe) {
-            element.className = classe;
+        const haut = document.createElement("div");
+        haut.className = "d-flex justify-content-between align-items-start gap-2 flex-wrap";
+
+        const gauche = document.createElement("div");
+        const titre = document.createElement("strong");
+        titre.textContent = d.document;
+        const ref = document.createElement("div");
+        ref.className = "small text-secondary text-break";
+        ref.textContent = d.reference;
+        const nom = document.createElement("div");
+        nom.className = "small";
+        nom.textContent = "Étudiant : " + d.etudiant;
+        gauche.append(titre, ref, nom);
+
+        const badge = document.createElement("span");
+        badge.className = "badge " + etat.classe;
+        badge.textContent = etat.texte;
+
+        haut.append(gauche, badge);
+
+        const dates = document.createElement("div");
+        dates.className = "small mt-2";
+        dates.textContent = "Demandée le " + formaterDate(d.dateSoumission)
+            + (d.dateDecision ? " · décision le " + formaterDate(d.dateDecision) : "");
+
+        carte.append(haut, dates);
+
+        if (d.motifRefus) {
+            const motif = document.createElement("div");
+            motif.className = "alert alert-danger small mt-2 mb-0 py-2";
+            motif.textContent = "Motif du refus : " + d.motifRefus;
+            carte.appendChild(motif);
         }
-
-        return element;
-    }
-
-    function creerCarteDemande(demande) {
-
-        const carte = document.createElement("article");
-        carte.className = "border rounded p-3 mb-3";
-
-        const entete = document.createElement("div");
-        entete.className =
-            "d-flex justify-content-between " +
-            "align-items-center flex-wrap gap-2 mb-2";
-
-        entete.appendChild(
-            creerTexte(
-                "h3",
-                demande.document,
-                "h6 mb-0"
-            )
-        );
-
-        const couleurs = {
-            EN_ATTENTE: "text-bg-warning",
-            ACCEPTEE: "text-bg-success",
-            REFUSEE: "text-bg-danger"
-        };
-
-        const statut = creerTexte(
-            "span",
-            demande.etat.replaceAll("_", " "),
-            "badge " +
-            (couleurs[demande.etat] || "text-bg-secondary")
-        );
-
-        entete.appendChild(statut);
-        carte.appendChild(entete);
-
-        carte.appendChild(
-            creerTexte(
-                "p",
-                "Référence : " + demande.referenceSuivi,
-                "mb-2"
-            )
-        );
-
-        const date = demande.dateSoumission
-            ? new Date(demande.dateSoumission)
-                .toLocaleString("fr-FR")
-            : "-";
-
-        carte.appendChild(
-            creerTexte(
-                "p",
-                "Date de soumission : " + date,
-                "mb-2"
-            )
-        );
-
-        if (demande.etat === "REFUSEE"
-            && demande.motifRefus) {
-
-            carte.appendChild(
-                creerTexte(
-                    "p",
-                    "Motif du refus : " + demande.motifRefus,
-                    "text-danger"
-                )
-            );
-        }
-
-        // Sélection de la demande pour les réclamations.
-        const bouton = document.createElement("button");
-
-        bouton.type = "button";
-        bouton.className =
-            "btn btn-sm btn-outline-primary mt-2";
-
-        bouton.textContent =
-            "Consulter les réclamations";
-
-        bouton.addEventListener("click", async () => {
-
-            bouton.disabled = true;
-
-            try {
-                await envoyer(
-                    "/api/etudiant/suivi/selectionner-demande",
-                    {
-                        idDemande: demande.idDemande
-                    }
-                );
-
-                window.location.assign("/reclamation");
-
-            } catch (error) {
-                afficherMessage(
-                    "Impossible de sélectionner la demande. " +
-                    error.message,
-                    true
-                );
-
-                bouton.disabled = false;
-            }
-        });
-
-        carte.appendChild(bouton);
 
         return carte;
     }
 
-    async function chargerDemandes() {
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
 
-        const response = await fetch(
-            "/api/etudiant/suivi/mes-demandes",
-            {
-                credentials: "same-origin",
-                cache: "no-store"
-            }
-        );
+        message.hidden = true;
+        section.hidden = true;
+        zone.replaceChildren();
 
-        if (!response.ok) {
-            throw new Error(
-                `Impossible de charger les demandes ` +
-                `(HTTP ${response.status})`
-            );
-        }
-
-        const demandes = await response.json();
-
-        listeDemandes.replaceChildren();
-
-        sectionIdentification.hidden = true;
-        sectionCode.hidden = true;
-        sectionResultat.hidden = false;
-        messageSuivi.hidden = true;
-
-        if (demandes.length === 0) {
-
-            listeDemandes.appendChild(
-                creerTexte(
-                    "p",
-                    "Vous n'avez aucune demande enregistrée.",
-                    "text-muted"
-                )
-            );
-
+        const reference = champ.value.trim();
+        if (!reference) {
+            champ.reportValidity();
             return;
         }
 
-        listeDemandes.appendChild(
-            creerTexte(
-                "p",
-                `Nombre de demandes : ${demandes.length}`,
-                "text-muted"
-            )
-        );
+        bouton.disabled = true;
 
-        demandes.forEach(demande => {
-            listeDemandes.appendChild(
-                creerCarteDemande(demande)
-            );
-        });
-    }
+        try {
+            const response = await fetch("/api/etudiant/suivi/rechercher", {
+                method: "POST",
+                headers: entetes(),
+                credentials: "same-origin",
+                body: JSON.stringify({ reference: reference })
+            });
 
-    // Première étape : demande du code email.
-    document.getElementById("demanderCodeForm")
-        .addEventListener("submit", async event => {
-
-            event.preventDefault();
-
-            const bouton =
-                event.currentTarget.querySelector("button");
-
-            bouton.disabled = true;
-
-            try {
-                const resultat = await envoyer(
-                    "/api/etudiant/suivi/demander-code",
-                    informationsEtudiant()
-                );
-
-                sectionIdentification.hidden = true;
-                sectionCode.hidden = false;
-
-                afficherMessage(resultat.message);
-
-            } catch (error) {
-                afficherMessage(error.message, true);
-
-            } finally {
-                bouton.disabled = false;
+            if (response.status === 404) {
+                afficherMessage("warning", "Aucune demande ne correspond à cette référence.");
+                return;
             }
-        });
-
-    // Deuxième étape : vérification du code email.
-    document.getElementById("verifierCodeForm")
-        .addEventListener("submit", async event => {
-
-            event.preventDefault();
-
-            const bouton =
-                event.currentTarget.querySelector("button");
-
-            bouton.disabled = true;
-
-            try {
-                await envoyer(
-                    "/api/etudiant/suivi/verifier-code",
-                    {
-                        ...informationsEtudiant(),
-                        code:
-                            document.getElementById("code")
-                                .value.trim()
-                    }
-                );
-
-                await chargerDemandes();
-
-            } catch (error) {
-                afficherMessage(
-                    "Code invalide, expiré ou erreur de connexion. " +
-                    error.message,
-                    true
-                );
-
-            } finally {
-                bouton.disabled = false;
+            if (!response.ok) {
+                throw new Error("HTTP " + response.status);
             }
-        });
 
-    // Actualisation de toutes les demandes.
-    document.getElementById("actualiserDemandes")
-        .addEventListener("click", async event => {
+            const demande = await response.json();
 
-            const bouton = event.currentTarget;
-            bouton.disabled = true;
+            zone.appendChild(carteDemande(demande));
+            section.hidden = false;
 
-            try {
-                await chargerDemandes();
-            } catch (error) {
-                afficherMessage(error.message, true);
-            } finally {
-                bouton.disabled = false;
-            }
-        });
-
-    // Réutiliser la session si l'étudiant est vérifié.
-    chargerDemandes().catch(() => {
-        sectionResultat.hidden = true;
-        sectionIdentification.hidden = false;
+        } catch (error) {
+            afficherMessage("danger", "Recherche impossible pour le moment (" + error.message + ").");
+        } finally {
+            bouton.disabled = false;
+        }
     });
 });

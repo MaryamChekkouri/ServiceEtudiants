@@ -1,7 +1,6 @@
-
 package ma.universite.gestion_scolarite.controller.gestionnaire;
 
-import ma.universite.gestion_scolarite.service.AttestationService;
+import ma.universite.gestion_scolarite.service.StatistiquesService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -9,27 +8,17 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Controller
 public class DashboardController {
 
-    private final AttestationService attestationService;
+    private static final String NOM_SERVICE = "Attestations";
 
-    public DashboardController(AttestationService attestationService) {
-        this.attestationService = attestationService;
+    private final StatistiquesService statistiquesService;
+
+    public DashboardController(StatistiquesService statistiquesService) {
+        this.statistiquesService = statistiquesService;
     }
 
     @GetMapping("/gestionnaire/dashboard")
     public String afficherDashboard(Model model) {
-
-        model.addAttribute("totalDemandes",
-                attestationService.compterTotal());
-
-        model.addAttribute("demandesEnAttente",
-                attestationService.compterEnAttente());
-
-        model.addAttribute("demandesAcceptees",
-                attestationService.compterAcceptees());
-
-        model.addAttribute("demandesRefusees",
-                attestationService.compterRefusees());
-
+        model.addAttribute("stats", statistiquesService.pourService(NOM_SERVICE));
         return "attestations/dashboard";
     }
 }

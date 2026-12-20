@@ -1,48 +1,18 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Tableau de bord des stages')}"></head>
+<head th:replace="~{fragments/layout :: head('Tableau de bord')}"></head>
 <body class="bg-light">
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 
-<main class="container py-5">
+<main class="container py-4">
     <div class="mb-4">
-        <span class="badge rounded-pill text-bg-primary mb-3">ESPACE GESTIONNAIRE</span>
-        <h1 class="fw-bold mb-2">Gestion des conventions de stage</h1>
-        <p class="text-secondary mb-0">Suivez et traitez les demandes de votre service.</p>
+        <h1 class="h3 fw-bold mb-1">Conventions de stage</h1>
+        <p class="text-secondary mb-0">Activité de votre service.</p>
     </div>
 
-    <div class="row g-4 mb-4">
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="card border-0 shadow-sm h-100"><div class="card-body">
-                <span class="text-secondary">Total des demandes</span>
-                <h2 class="fw-bold mt-2" th:text="${totalDemandes}">0</h2>
-            </div></div>
-        </div>
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="card border-0 shadow-sm h-100"><div class="card-body">
-                <span class="text-secondary">En attente</span>
-                <h2 class="fw-bold mt-2" th:text="${demandesEnAttente}">0</h2>
-            </div></div>
-        </div>
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="card border-0 shadow-sm h-100"><div class="card-body">
-                <span class="text-secondary">Acceptées</span>
-                <h2 class="fw-bold mt-2" th:text="${demandesAcceptees}">0</h2>
-            </div></div>
-        </div>
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="card border-0 shadow-sm h-100"><div class="card-body">
-                <span class="text-secondary">Refusées</span>
-                <h2 class="fw-bold mt-2" th:text="${demandesRefusees}">0</h2>
-            </div></div>
-        </div>
-    </div>
-
-    <div class="d-flex flex-wrap gap-2">
-        <a th:href="@{/gestionnaire/stages}" class="btn btn-primary">Consulter les demandes</a>
-        <a th:href="@{/gestionnaire/stages/reclamations}" class="btn btn-outline-secondary">Réclamations</a>
-        <a th:href="@{/gestionnaire/stages/historique}" class="btn btn-outline-secondary">Historique</a>
-    </div>
+    <th:block th:replace="~{fragments/dashboard :: stats(${stats}, 'Demandes par type de document')}"></th:block>
 </main>
+
+<th:block th:replace="~{fragments/dashboard :: scripts(${stats})}"></th:block>
 </body>
 </html>

@@ -1,4 +1,3 @@
-
 package ma.universite.gestion_scolarite.controller;
 
 import ma.universite.gestion_scolarite.dto.CreationDemandeRequest;
@@ -12,6 +11,9 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/etudiant/demandes")
@@ -47,5 +49,13 @@ public class DemandeController {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(response);
+    }
+
+    /** Renvoie le message d'erreur en JSON pour l'afficher tel quel sur la page. */
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String, String>> erreur(ResponseStatusException e) {
+        return ResponseEntity
+                .status(e.getStatusCode())
+                .body(Map.of("message", e.getReason() == null ? "Erreur" : e.getReason()));
     }
 }

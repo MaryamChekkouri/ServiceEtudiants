@@ -1,190 +1,391 @@
+/*
+ * Réclamation : formulaire autonome, mêmes champs d'identité que la demande,
+ * puis un bloc par demande concernée (référence, motif automatique, message).
+ * Aucune session.
+ */
+document.addEventListener("DOMContentLoaded", () => {
 
-document.addEventListener("DOMContentLoaded", async () => {
+    const MAX_BLOCS = 5;
 
-    const espace = document.getElementById("espaceReclamation");
-    const accesRefuse = document.getElementById("accesRefuse");
-
-    const formulaire = document.getElementById("reclamationForm");
-    const motifSelect = document.getElementById("motif");
-    const messageInput = document.getElementById("message");
+    const form = document.getElementById("reclamationForm");
+    const bouton = document.getElementById("envoyerReclamation");
     const resultat = document.getElementById("resultatReclamation");
-    const historique = document.getElementById("historiqueReclamations");
+    const etatIdentite = document.getElementById("etatIdentite");
+    const listeBlocs = document.getElementById("listeBlocs");
+    const boutonAjouter = document.getElementById("ajouterBloc");
 
-    let statutDemande = null;
+    const email = document.getElementById("email");
+    const apogee = document.getElementById("apogee");
+    const cin = document.getElementById("cin");
 
-    const csrfToken = document.querySelector('meta[name="_csrf"]');
-    const csrfHeader = document.querySelector(
-        'meta[name="_csrf_header"]'
-    );
+    // ==================================================
+    // Utilitaires
+    // ==================================================
+    function entetes() {
+        const h = { "Content-Type": "application/json" };
+        const token = document.querySelector('meta[name="_csrf"]');
+        const header = document.querySelector('meta[name="_csrf_header"]');
+        if (token?.content && header?.content) {
+            h[header.content] = token.content;
+        }
+        return h;
+    }
 
-    function afficherMessage(texte, erreur = false) {
-        resultat.className = erreur
-            ? "alert alert-danger mt-3"
-            : "alert alert-success mt-3";
-
+    function afficherMessage(type, texte) {
+        resultat.className = "alert mt-3 alert-" + type;
         resultat.textContent = texte;
         resultat.hidden = false;
     }
 
-    function ligneHistorique(reclamation) {
-        const carte = document.createElement("div");
-        carte.className = "border rounded p-3 mb-3";
-
-        const titre = document.createElement("h3");
-        titre.className = "h6";
-        titre.textContent =
-            `Réclamation n° ${reclamation.idReclamation}`;
-
-        const statut = document.createElement("p");
-        statut.textContent =
-            `Statut : ${reclamation.statut.replaceAll("_", " ")}`;
-
-        const motif = document.createElement("p");
-        motif.textContent = `Motif : ${reclamation.motif}`;
-
-        const message = document.createElement("p");
-        message.textContent = `Message : ${reclamation.message}`;
-
-        carte.append(titre, statut, motif, message);
-
-        if (reclamation.reponse) {
-            const reponse = document.createElement("p");
-            reponse.textContent =
-                `Réponse de l'administration : ${reclamation.reponse}`;
-            carte.appendChild(reponse);
-        }
-
-        return carte;
-    }
-
-    async function chargerHistorique() {
-        const response = await fetch(
-            "/api/etudiant/reclamations",
-            { credentials: "same-origin" }
-        );
-
-        if (!response.ok) {
-            throw new Error("Impossible de charger l'historique.");
-        }
-
-        const reclamations = await response.json();
-
-        historique.replaceChildren();
-
-        if (reclamations.length === 0) {
-            historique.textContent =
-                "Aucune réclamation pour cette demande.";
-            return;
-        }
-
-        reclamations.forEach(item => {
-            historique.appendChild(ligneHistorique(item));
-        });
-    }
-
-    // Vérifier la session de suivi
-    try {
-        const response = await fetch(
-            "/api/etudiant/suivi/etat",
-            { credentials: "same-origin" }
-        );
-
-        if (!response.ok) {
-            accesRefuse.hidden = false;
-            return;
-        }
-
-        const demande = await response.json();
-
-        statutDemande = demande.etat;
-
-        document.getElementById("referenceDemande")
-            .textContent = demande.referenceSuivi;
-
-        if (statutDemande === "REFUSEE") {
-            motifSelect.add(new Option(
-                "Contestation du refus", "REFUS"
-            ));
-        } else if (statutDemande === "EN_ATTENTE") {
-            motifSelect.add(new Option(
-                "Retard de traitement", "RETARD"
-            ));
-        } else {
-            formulaire.hidden = true;
-            afficherMessage(
-                "Cette demande a été acceptée. " +
-                "Aucune réclamation pour retard ou refus " +
-                "ne peut être créée."
-            );
-        }
-
-        espace.hidden = false;
-        await chargerHistorique();
-
-    } catch (error) {
-        accesRefuse.hidden = false;
-        return;
-    }
-
-    // Soumettre une réclamation
-    formulaire.addEventListener("submit", async event => {
-
-        event.preventDefault();
-
-        const bouton = document.getElementById(
-            "envoyerReclamation"
-        );
-
-        const headers = {
-            "Content-Type": "application/json"
+    function identite() {
+        return {
+            email: email.value.trim(),
+            numeroApogee: apogee.value.trim(),
+            cin: cin.value.trim()
         };
+    }
 
-        if (csrfToken?.content && csrfHeader?.content) {
-            headers[csrfHeader.content] = csrfToken.content;
+    // ==================================================
+    // Vérification automatique de l'identité
+    // ==================================================
+    let identiteVerifiee = false;
+    let derniereIdentite = "";
+
+    function marquerIdentite(etat) {
+        [email, apogee, cin].forEach(champ => {
+            champ.classList.toggle("is-valid", etat === "ok");
+            champ.classList.toggle("is-invalid", etat === "ko");
+        });
+
+        const textes = {
+            ok: ["text-success", "✓ Informations vérifiées"],
+            ko: ["text-danger", "Informations incorrectes"],
+            encours: ["text-secondary", "Vérification…"]
+        };
+        const t = textes[etat];
+        etatIdentite.className = "small fw-normal " + (t ? t[0] : "");
+        etatIdentite.textContent = t ? t[1] : "";
+    }
+
+    async function verifierIdentite() {
+        const donnees = identite();
+
+        if (!donnees.email || !donnees.numeroApogee || !donnees.cin || !email.checkValidity()) {
+            identiteVerifiee = false;
+            derniereIdentite = "";
+            marquerIdentite(null);
+            return false;
+        }
+
+        const cle = JSON.stringify(donnees);
+        if (cle === derniereIdentite) {
+            return identiteVerifiee;
+        }
+        derniereIdentite = cle;
+        marquerIdentite("encours");
+
+        try {
+            const response = await fetch("/api/etudiant/identite/verifier", {
+                method: "POST",
+                headers: entetes(),
+                credentials: "same-origin",
+                body: cle
+            });
+            identiteVerifiee = response.ok;
+        } catch (e) {
+            identiteVerifiee = false;
+        }
+
+        marquerIdentite(identiteVerifiee ? "ok" : "ko");
+        return identiteVerifiee;
+    }
+
+    [email, apogee, cin].forEach(champ => {
+        champ.addEventListener("blur", verifierIdentite);
+        champ.addEventListener("input", () => {
+            identiteVerifiee = false;
+            derniereIdentite = "";
+            marquerIdentite(null);
+        });
+    });
+
+    // ==================================================
+    // Blocs de demande (1 à 5)
+    // ==================================================
+    const ETATS = {
+        EN_ATTENTE: { texte: "En attente", classe: "text-bg-warning", motif: "Retard de traitement" },
+        REFUSEE: { texte: "Refusée", classe: "text-bg-danger", motif: "Contestation du refus" },
+        ACCEPTEE: { texte: "Acceptée", classe: "text-bg-success", motif: null }
+    };
+
+    function creerElement(tag, classe, texte) {
+        const el = document.createElement(tag);
+        if (classe) el.className = classe;
+        if (texte !== undefined) el.textContent = texte;
+        return el;
+    }
+
+    function renumeroter() {
+        [...listeBlocs.children].forEach((bloc, i) => {
+            bloc.querySelector(".titre-bloc").textContent = "Demande " + (i + 1);
+        });
+        boutonAjouter.hidden = listeBlocs.children.length >= MAX_BLOCS;
+    }
+
+    // Affiche le document, l'état et le motif déduit dès que la référence est saisie.
+    async function analyserReference(bloc) {
+        const input = bloc.querySelector(".champ-reference");
+        const info = bloc.querySelector(".info-demande");
+        const reference = input.value.trim().toUpperCase();
+
+        bloc.dataset.valide = "";
+        info.replaceChildren();
+        input.classList.remove("is-valid", "is-invalid");
+        bloc.querySelector(".zone-preuve").hidden = true;
+
+        if (!reference) {
+            return;
+        }
+
+        // Seuls les blocs placés avant celui-ci comptent : le premier reste valide.
+        const tous = [...listeBlocs.querySelectorAll(".champ-reference")];
+        const doublon = tous.slice(0, tous.indexOf(input))
+            .some(autre => autre.value.trim().toUpperCase() === reference);
+
+        if (doublon) {
+            input.classList.add("is-invalid");
+            info.appendChild(creerElement("span", "small text-danger", "Cette référence est déjà indiquée plus haut."));
+            return;
+        }
+
+        info.appendChild(creerElement("span", "small text-secondary", "Recherche de la demande…"));
+
+        try {
+            const response = await fetch("/api/etudiant/suivi/rechercher", {
+                method: "POST",
+                headers: entetes(),
+                credentials: "same-origin",
+                body: JSON.stringify({ reference: reference })
+            });
+
+            info.replaceChildren();
+
+            if (!response.ok) {
+                input.classList.add("is-invalid");
+                info.appendChild(creerElement("span", "small text-danger", "Référence introuvable."));
+                return;
+            }
+
+            const d = await response.json();
+            const etat = ETATS[d.etat] || { texte: d.etat, classe: "text-bg-secondary", motif: null };
+
+            info.append(
+                creerElement("strong", "small me-2", d.document),
+                creerElement("span", "badge " + etat.classe + " me-2", etat.texte)
+            );
+
+            if (etat.motif) {
+                input.classList.add("is-valid");
+                info.appendChild(creerElement("span", "small", "Motif : " + etat.motif));
+                bloc.dataset.valide = "oui";
+                // La pièce jointe n'est proposée que pour contester un refus.
+                bloc.querySelector(".zone-preuve").hidden = d.etat !== "REFUSEE";
+            } else {
+                input.classList.add("is-invalid");
+                info.appendChild(creerElement("span", "small text-danger",
+                    "Demande acceptée : pas de réclamation possible."));
+            }
+
+        } catch (e) {
+            info.replaceChildren(creerElement("span", "small text-danger", "Vérification impossible pour le moment."));
+        }
+    }
+
+    function ajouterBloc() {
+        if (listeBlocs.children.length >= MAX_BLOCS) {
+            return null;
+        }
+
+        const bloc = creerElement("div", "border rounded-3 p-3 mb-3 bg-white bloc-demande");
+
+        // En-tête : titre + bouton retirer
+        const entete = creerElement("div", "d-flex justify-content-between align-items-center mb-2");
+        entete.appendChild(creerElement("span", "fw-semibold titre-bloc"));
+        if (listeBlocs.children.length > 0) {
+            const retirer = creerElement("button", "btn btn-sm btn-outline-secondary", "Retirer");
+            retirer.type = "button";
+            retirer.addEventListener("click", () => {
+                bloc.remove();
+                renumeroter();
+            });
+            entete.appendChild(retirer);
+        }
+
+        // Référence
+        const ref = creerElement("input", "form-control champ-reference");
+        ref.type = "text";
+        ref.maxLength = 60;
+        ref.required = true;
+        ref.autocomplete = "off";
+        ref.spellcheck = false;
+        ref.placeholder = "Référence : REF-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX";
+        ref.setAttribute("aria-label", "Référence de la demande");
+        ref.addEventListener("change", () => analyserReference(bloc));
+        ref.addEventListener("input", () => {
+            bloc.dataset.valide = "";
+            ref.classList.remove("is-valid", "is-invalid");
+            bloc.querySelector(".info-demande").replaceChildren();
+        });
+
+        const info = creerElement("div", "info-demande d-flex flex-wrap align-items-center mt-2");
+        info.setAttribute("aria-live", "polite");
+
+        // Message propre à cette demande
+        const message = creerElement("textarea", "form-control mt-3 champ-message");
+        message.rows = 3;
+        message.minLength = 10;
+        message.maxLength = 2000;
+        message.required = true;
+        message.placeholder = "Votre message pour cette demande (10 caractères minimum)";
+        message.setAttribute("aria-label", "Message pour cette demande");
+
+        // Preuve (facultative), visible seulement si la demande est refusée
+        const zonePreuve = creerElement("div", "zone-preuve mt-3");
+        zonePreuve.hidden = true;
+        const labelPreuve = creerElement("label", "form-label small fw-semibold",
+            "Pièce jointe (facultatif) : document qui prouve votre situation");
+        const preuve = creerElement("input", "form-control champ-preuve");
+        preuve.type = "file";
+        preuve.accept = ".pdf,.jpg,.jpeg,.png";
+        preuve.id = "preuve-" + Date.now() + "-" + listeBlocs.children.length;
+        labelPreuve.htmlFor = preuve.id;
+        const aide = creerElement("div", "form-text", "PDF, JPG ou PNG, 5 Mo maximum.");
+        zonePreuve.append(labelPreuve, preuve, aide);
+
+        bloc.append(entete, ref, info, message, zonePreuve);
+        listeBlocs.appendChild(bloc);
+        renumeroter();
+        return ref;
+    }
+
+    boutonAjouter.addEventListener("click", () => ajouterBloc()?.focus());
+    ajouterBloc();
+
+    // ==================================================
+    // Envoi
+    // ==================================================
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        resultat.hidden = true;
+
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
         }
 
         bouton.disabled = true;
-        resultat.hidden = true;
+
+        if (!(await verifierIdentite())) {
+            afficherMessage("danger",
+                "Informations étudiantes incorrectes. Vérifiez votre e-mail, Apogée et CIN.");
+            email.focus();
+            bouton.disabled = false;
+            return;
+        }
+
+        const blocs = [...listeBlocs.querySelectorAll(".bloc-demande")];
+
+        // Chaque référence doit avoir été reconnue (et ne pas être une demande acceptée).
+        for (const bloc of blocs) {
+            if (bloc.dataset.valide !== "oui") {
+                await analyserReference(bloc);
+            }
+            if (bloc.dataset.valide !== "oui") {
+                afficherMessage("danger", "Vérifiez la référence de la "
+                    + bloc.querySelector(".titre-bloc").textContent.toLowerCase() + ".");
+                bloc.querySelector(".champ-reference").focus();
+                bouton.disabled = false;
+                return;
+            }
+        }
+
+        const corps = Object.assign(identite(), {
+            demandes: blocs.map(bloc => ({
+                reference: bloc.querySelector(".champ-reference").value.trim(),
+                message: bloc.querySelector(".champ-message").value.trim()
+            }))
+        });
+
+        // Envoi multipart : le JSON + une preuve éventuelle par bloc (preuve0, preuve1...).
+        const envoi = new FormData();
+        envoi.append("reclamation", new Blob([JSON.stringify(corps)], { type: "application/json" }));
+
+        for (let i = 0; i < blocs.length; i++) {
+            const zone = blocs[i].querySelector(".zone-preuve");
+            const fichier = blocs[i].querySelector(".champ-preuve").files[0];
+            if (zone.hidden || !fichier) {
+                continue;
+            }
+            if (fichier.size > 5 * 1024 * 1024 || !/\.(pdf|jpe?g|png)$/i.test(fichier.name)) {
+                afficherMessage("danger", "Pièce jointe de la "
+                    + blocs[i].querySelector(".titre-bloc").textContent.toLowerCase()
+                    + " : PDF, JPG ou PNG de 5 Mo maximum.");
+                bouton.disabled = false;
+                return;
+            }
+            envoi.append("preuve" + i, fichier, fichier.name);
+        }
+
+        // Pas de Content-Type : le navigateur l'ajoute avec la bonne frontière multipart.
+        const headers = entetes();
+        delete headers["Content-Type"];
 
         try {
-            const response = await fetch(
-                "/api/etudiant/reclamations",
-                {
-                    method: "POST",
-                    headers: headers,
-                    credentials: "same-origin",
-                    body: JSON.stringify({
-                        motif: motifSelect.value,
-                        message: messageInput.value.trim()
-                    })
-                }
-            );
+            const response = await fetch("/api/etudiant/reclamations", {
+                method: "POST",
+                headers: headers,
+                credentials: "same-origin",
+                body: envoi
+            });
 
             if (!response.ok) {
-                throw new Error(
-                    `Erreur HTTP ${response.status}`
-                );
+                let texte = "Envoi impossible (HTTP " + response.status + ").";
+                try {
+                    const erreur = await response.json();
+                    if (erreur.message) texte = erreur.message;
+                } catch (e) { /* réponse sans JSON */ }
+                throw new Error(texte);
             }
 
-            const data = await response.json();
-
-            afficherMessage(
-                `Votre réclamation n°${data.idReclamation} ` +
-                "a été enregistrée avec succès."
-            );
-
-            messageInput.value = "";
-
-            await chargerHistorique();
+            afficherConfirmation(await response.json());
 
         } catch (error) {
-            afficherMessage(
-                "Impossible d'enregistrer la réclamation : " +
-                error.message,
-                true
-            );
-        } finally {
+            afficherMessage("danger", error.message);
             bouton.disabled = false;
         }
     });
+
+    function afficherConfirmation(reclamations) {
+        const liste = document.getElementById("listeCreees");
+        liste.replaceChildren();
+
+        reclamations.forEach(r => {
+            const li = document.createElement("li");
+            li.className = "list-group-item";
+
+            const titre = document.createElement("strong");
+            titre.textContent = r.document;
+
+            const ref = document.createElement("div");
+            ref.className = "small text-secondary text-break";
+            ref.textContent = r.referenceDemande + " · "
+                + (r.motif === "REFUS" ? "contestation du refus" : "retard de traitement");
+
+            li.append(titre, ref);
+            liste.appendChild(li);
+        });
+
+        form.hidden = true;
+        document.getElementById("confirmationReclamation").hidden = false;
+    }
 });

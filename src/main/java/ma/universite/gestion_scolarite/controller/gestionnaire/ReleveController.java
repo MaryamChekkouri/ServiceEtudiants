@@ -1,7 +1,9 @@
 package ma.universite.gestion_scolarite.controller.gestionnaire;
 
 import ma.universite.gestion_scolarite.dto.FiltreDemandeForm;
+import ma.universite.gestion_scolarite.entity.EtatDemande;
 import ma.universite.gestion_scolarite.service.ReleveService;
+import ma.universite.gestion_scolarite.service.StatistiquesService;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -20,30 +22,35 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class ReleveController {
 
     private static final String VUE_DASHBOARD = "releves/dashboard";
-    private static final String VUE_LISTE = "releves/liste";
     private static final String VUE_HISTORIQUE = "releves/historique";
     private static final String VUE_DETAIL = "releves/detail";
     private static final String REDIRECTION_DETAIL = "redirect:/gestionnaire/releves/";
 
-    private final ReleveService releveService;
+    private static final String NOM_SERVICE = "Relevé de notes";
 
-    public ReleveController(ReleveService releveService) {
+    private final ReleveService releveService;
+    private final StatistiquesService statistiquesService;
+
+    public ReleveController(ReleveService releveService, StatistiquesService statistiquesService) {
         this.releveService = releveService;
+        this.statistiquesService = statistiquesService;
     }
 
     @GetMapping("/dashboard")
     public String dashboard(Model model) {
-        model.addAttribute("totalDemandes", releveService.compterTotal());
-        model.addAttribute("demandesEnAttente", releveService.compterEnAttente());
-        model.addAttribute("demandesAcceptees", releveService.compterAcceptees());
-        model.addAttribute("demandesRefusees", releveService.compterRefusees());
+        model.addAttribute("stats", statistiquesService.pourService(NOM_SERVICE));
         return VUE_DASHBOARD;
     }
 
+    /** Demandes en attente uniquement (les demandes traitées sont dans l'historique). */
     @GetMapping
-    public String lister(@ModelAttribute("filtre") FiltreDemandeForm filtre, Model model) {
+    public String aTraiter(Model model) {
+        FiltreDemandeForm filtre = new FiltreDemandeForm();
+        filtre.setEtat(EtatDemande.EN_ATTENTE);
         model.addAttribute("demandes", releveService.listerDemandes(filtre));
-        return VUE_LISTE;
+        model.addAttribute("titre", "Relevés de notes");
+        model.addAttribute("base", "/gestionnaire/releves");
+        return "gestionnaire/a-traiter";
     }
 
     @GetMapping("/historique")

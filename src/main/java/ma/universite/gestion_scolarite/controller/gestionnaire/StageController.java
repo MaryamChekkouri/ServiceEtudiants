@@ -1,7 +1,9 @@
 package ma.universite.gestion_scolarite.controller.gestionnaire;
 
 import ma.universite.gestion_scolarite.dto.FiltreDemandeForm;
+import ma.universite.gestion_scolarite.entity.EtatDemande;
 import ma.universite.gestion_scolarite.service.StageService;
+import ma.universite.gestion_scolarite.service.StatistiquesService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,30 +19,35 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class StageController {
 
     private static final String VUE_DASHBOARD = "stages/dashboard";
-    private static final String VUE_LISTE = "stages/liste";
     private static final String VUE_HISTORIQUE = "stages/historique";
     private static final String VUE_DETAIL = "stages/detail";
     private static final String REDIRECTION_DETAIL = "redirect:/gestionnaire/stages/";
 
-    private final StageService stageService;
+    private static final String NOM_SERVICE = "Convention de stage";
 
-    public StageController(StageService stageService) {
+    private final StageService stageService;
+    private final StatistiquesService statistiquesService;
+
+    public StageController(StageService stageService, StatistiquesService statistiquesService) {
         this.stageService = stageService;
+        this.statistiquesService = statistiquesService;
     }
 
     @GetMapping("/dashboard")
     public String dashboard(Model model) {
-        model.addAttribute("totalDemandes", stageService.compterTotal());
-        model.addAttribute("demandesEnAttente", stageService.compterEnAttente());
-        model.addAttribute("demandesAcceptees", stageService.compterAcceptees());
-        model.addAttribute("demandesRefusees", stageService.compterRefusees());
+        model.addAttribute("stats", statistiquesService.pourService(NOM_SERVICE));
         return VUE_DASHBOARD;
     }
 
+    /** Demandes en attente uniquement (les demandes traitées sont dans l'historique). */
     @GetMapping
-    public String lister(@ModelAttribute("filtre") FiltreDemandeForm filtre, Model model) {
+    public String aTraiter(Model model) {
+        FiltreDemandeForm filtre = new FiltreDemandeForm();
+        filtre.setEtat(EtatDemande.EN_ATTENTE);
         model.addAttribute("demandes", stageService.listerDemandes(filtre));
-        return VUE_LISTE;
+        model.addAttribute("titre", "Conventions de stage");
+        model.addAttribute("base", "/gestionnaire/stages");
+        return "gestionnaire/a-traiter";
     }
 
     @GetMapping("/historique")
