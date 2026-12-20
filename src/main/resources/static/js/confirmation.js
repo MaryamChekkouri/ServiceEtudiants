@@ -30,6 +30,27 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("referenceSuivi")
         .textContent = demande.referenceSuivi;
 
+    const boutonSuivi = document.getElementById(
+        "suivreApresConfirmation"
+    );
+
+    if (boutonSuivi) {
+
+        boutonSuivi.addEventListener("click", () => {
+
+            try {
+                sessionStorage.setItem(
+                    "referenceSuiviAConsulter",
+                    demande.referenceSuivi
+                );
+            } catch (e) {
+                // Le bouton reste fonctionnel
+                // même si sessionStorage est indisponible.
+            }
+        });
+
+    }
+
     document.getElementById("documentDemande")
         .textContent = demande.document || "Document administratif";
 

@@ -134,6 +134,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Affiche le document, l'état et le motif déduit dès que la référence est saisie.
     async function analyserReference(bloc) {
+        delete bloc.dataset.etat;
         const input = bloc.querySelector(".champ-reference");
         const info = bloc.querySelector(".info-demande");
         const reference = input.value.trim().toUpperCase();
@@ -141,11 +142,60 @@ document.addEventListener("DOMContentLoaded", () => {
         bloc.dataset.valide = "";
         info.replaceChildren();
         input.classList.remove("is-valid", "is-invalid");
-        bloc.querySelector(".zone-preuve").hidden = true;
+        const champPreuve = bloc.querySelector(".champ-preuve");
 
         if (!reference) {
             return;
         }
+
+        if (
+            !email.value.trim() ||
+            !apogee.value.trim() ||
+            !cin.value.trim()
+        ) {
+
+            info.appendChild(
+                creerElement(
+                    "span",
+                    "small text-secondary",
+                    "Renseignez votre email, Apogée et CIN " +
+                    "avant de vérifier la référence."
+                )
+            );
+
+            return;
+        }
+
+        function actualiserReferences() {
+
+            if (
+                !email.value.trim() ||
+                !apogee.value.trim() ||
+                !cin.value.trim()
+            ) {
+                return;
+            }
+
+            document.querySelectorAll(".bloc-demande")
+                .forEach(bloc => {
+
+                    const reference = bloc.querySelector(
+                        ".champ-reference"
+                    );
+
+                    if (reference && reference.value.trim()) {
+                        analyserReference(bloc);
+                    }
+                });
+        }
+
+// Lorsque l'étudiant termine ses informations,
+// vérifier automatiquement les références déjà saisies.
+        [email, apogee, cin].forEach(champ => {
+
+            champ.addEventListener("change", actualiserReferences);
+
+        });
 
         // Seuls les blocs placés avant celui-ci comptent : le premier reste valide.
         const tous = [...listeBlocs.querySelectorAll(".champ-reference")];
@@ -165,18 +215,51 @@ document.addEventListener("DOMContentLoaded", () => {
                 method: "POST",
                 headers: entetes(),
                 credentials: "same-origin",
-                body: JSON.stringify({ reference: reference })
+                body: JSON.stringify({
+                    reference: reference,
+                    ...identite()
+                })
             });
-
+            if (input.value.trim().toUpperCase() !== reference) {
+                return;
+            }
             info.replaceChildren();
+
 
             if (!response.ok) {
                 input.classList.add("is-invalid");
-                info.appendChild(creerElement("span", "small text-danger", "Référence introuvable."));
+
+                let message;
+
+                switch (response.status) {
+                    case 400:
+                        message = "Erreur de validation des informations.";
+                        break;
+                    case 401:
+                    case 403:
+                        message = "Accès refusé. Vérifiez votre session ou la sécurité.";
+                        break;
+                    case 404:
+                        message = "Référence introuvable ou non associée à cet étudiant.";
+                        break;
+                    default:
+                        message = "Erreur du serveur (HTTP " + response.status + ").";
+                }
+
+                info.replaceChildren(
+                    creerElement("span", "small text-danger", message)
+                );
+
+                console.error("Recherche de demande : HTTP", response.status);
                 return;
             }
 
+
             const d = await response.json();
+            bloc.dataset.etat = d.etat;
+            if (input.value.trim().toUpperCase() !== reference) {
+                return;
+            }
             const etat = ETATS[d.etat] || { texte: d.etat, classe: "text-bg-secondary", motif: null };
 
             info.append(
@@ -189,7 +272,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 info.appendChild(creerElement("span", "small", "Motif : " + etat.motif));
                 bloc.dataset.valide = "oui";
                 // La pièce jointe n'est proposée que pour contester un refus.
-                bloc.querySelector(".zone-preuve").hidden = d.etat !== "REFUSEE";
+
             } else {
                 input.classList.add("is-invalid");
                 info.appendChild(creerElement("span", "small text-danger",
@@ -230,12 +313,41 @@ document.addEventListener("DOMContentLoaded", () => {
         ref.spellcheck = false;
         ref.placeholder = "Référence : REF-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX";
         ref.setAttribute("aria-label", "Référence de la demande");
-        ref.addEventListener("change", () => analyserReference(bloc));
+
+
+        let timerReference;
+
         ref.addEventListener("input", () => {
+
+            clearTimeout(timerReference);
+
             bloc.dataset.valide = "";
+
             ref.classList.remove("is-valid", "is-invalid");
+
             bloc.querySelector(".info-demande").replaceChildren();
+
+            const champPreuve = bloc.querySelector(".champ-preuve");
+
+            champPreuve.value = "";
+
+            if (ref.value.trim().length >= 8) {
+                timerReference = setTimeout(() => {
+                    analyserReference(bloc);
+                }, 600);
+            }
         });
+
+        ref.addEventListener("blur", () => {
+
+            clearTimeout(timerReference);
+
+            if (ref.value.trim()) {
+                analyserReference(bloc);
+            }
+        });
+
+
 
         const info = creerElement("div", "info-demande d-flex flex-wrap align-items-center mt-2");
         info.setAttribute("aria-live", "polite");
@@ -250,16 +362,38 @@ document.addEventListener("DOMContentLoaded", () => {
         message.setAttribute("aria-label", "Message pour cette demande");
 
         // Preuve (facultative), visible seulement si la demande est refusée
+
+
         const zonePreuve = creerElement("div", "zone-preuve mt-3");
-        zonePreuve.hidden = true;
-        const labelPreuve = creerElement("label", "form-label small fw-semibold",
-            "Pièce jointe (facultatif) : document qui prouve votre situation");
-        const preuve = creerElement("input", "form-control champ-preuve");
+
+        zonePreuve.hidden = false;
+
+        const labelPreuve = creerElement(
+            "label",
+            "form-label small fw-semibold",
+            "Pièce jointe (facultatif)"
+        );
+
+        const preuve = creerElement(
+            "input",
+            "form-control champ-preuve"
+        );
+
         preuve.type = "file";
         preuve.accept = ".pdf,.jpg,.jpeg,.png";
-        preuve.id = "preuve-" + Date.now() + "-" + listeBlocs.children.length;
+        preuve.disabled = false;
+
+        preuve.id = "preuve-" + Date.now()
+            + "-" + listeBlocs.children.length;
+
         labelPreuve.htmlFor = preuve.id;
-        const aide = creerElement("div", "form-text", "PDF, JPG ou PNG, 5 Mo maximum.");
+
+        const aide = creerElement(
+            "div",
+            "form-text",
+            "PDF, JPG ou PNG — 5 Mo maximum."
+        );
+
         zonePreuve.append(labelPreuve, preuve, aide);
 
         bloc.append(entete, ref, info, message, zonePreuve);
@@ -270,6 +404,31 @@ document.addEventListener("DOMContentLoaded", () => {
 
     boutonAjouter.addEventListener("click", () => ajouterBloc()?.focus());
     ajouterBloc();
+
+    let referencePreRemplie = "";
+
+    try {
+        referencePreRemplie = sessionStorage.getItem(
+            "referenceReclamation"
+        ) || "";
+
+        sessionStorage.removeItem(
+            "referenceReclamation"
+        );
+    } catch (e) {
+        // Saisie manuelle possible.
+    }
+
+    if (referencePreRemplie) {
+
+        const premierChamp = listeBlocs.querySelector(
+            ".champ-reference"
+        );
+
+        if (premierChamp) {
+            premierChamp.value = referencePreRemplie;
+        }
+    }
 
     // ==================================================
     // Envoi
@@ -320,20 +479,37 @@ document.addEventListener("DOMContentLoaded", () => {
         const envoi = new FormData();
         envoi.append("reclamation", new Blob([JSON.stringify(corps)], { type: "application/json" }));
 
+
+
         for (let i = 0; i < blocs.length; i++) {
-            const zone = blocs[i].querySelector(".zone-preuve");
-            const fichier = blocs[i].querySelector(".champ-preuve").files[0];
-            if (zone.hidden || !fichier) {
+
+            const fichier = blocs[i]
+                .querySelector(".champ-preuve")
+                .files[0];
+
+            if (!fichier) {
                 continue;
             }
-            if (fichier.size > 5 * 1024 * 1024 || !/\.(pdf|jpe?g|png)$/i.test(fichier.name)) {
-                afficherMessage("danger", "Pièce jointe de la "
-                    + blocs[i].querySelector(".titre-bloc").textContent.toLowerCase()
-                    + " : PDF, JPG ou PNG de 5 Mo maximum.");
+
+            if (
+                fichier.size > 5 * 1024 * 1024 ||
+                !/\.(pdf|jpe?g|png)$/i.test(fichier.name)
+            ) {
+                afficherMessage(
+                    "danger",
+                    "Pièce jointe invalide : PDF, JPG ou PNG, "
+                    + "5 Mo maximum."
+                );
+
                 bouton.disabled = false;
                 return;
             }
-            envoi.append("preuve" + i, fichier, fichier.name);
+
+            envoi.append(
+                "preuve" + i,
+                fichier,
+                fichier.name
+            );
         }
 
         // Pas de Content-Type : le navigateur l'ajoute avec la bonne frontière multipart.
