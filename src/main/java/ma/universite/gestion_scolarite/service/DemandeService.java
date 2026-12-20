@@ -210,9 +210,9 @@ public class DemandeService {
             }
         }
 
-        // 5 bis. Empêcher deux demandes du même document sur la même période.
-        verifierDoublon(etudiant, typeDocument, informations);
-
+        // Les demandes répétées sont autorisées.
+// Chaque demande reçoit sa propre référence.
+// verifierDoublon(etudiant, typeDocument, informations);
         // 6. Créer la demande.
         Demande demande = new Demande();
 

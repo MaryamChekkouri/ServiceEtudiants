@@ -57,10 +57,22 @@ public class SecurityConfig {
                         .requestMatchers("/login", "/error", "/css/**", "/js/**",
                                 "/images/**", "/favicon.ico").permitAll()
                         // API de l'espace étudiant (sans compte).
-                        .requestMatchers(HttpMethod.POST, "/api/etudiant/demandes",
+
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/etudiant/demandes",
                                 "/api/etudiant/identite/verifier",
                                 "/api/etudiant/suivi/rechercher",
-                                "/api/etudiant/reclamations").permitAll()
+                                "/api/etudiant/suivi/demander-code",
+                                "/api/etudiant/suivi/verifier-code",
+                                "/api/etudiant/reclamations"
+                        ).permitAll()
+
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/etudiant/suivi/mes-demandes"
+                        ).permitAll()
+
                         // Administration generale
                         .requestMatchers("/admin/**").hasRole("ADMIN_GENERAL")
                         // Un gestionnaire n'accede qu'a l'espace de son service

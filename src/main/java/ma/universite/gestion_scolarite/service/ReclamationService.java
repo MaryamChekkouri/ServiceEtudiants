@@ -89,14 +89,16 @@ public class ReclamationService {
 
             MotifReclamation motif = motifPour(demande);
 
+
             MultipartFile preuve = preuves.get(demandes.size());
+
             if (preuve != null && !preuve.isEmpty()) {
-                if (motif != MotifReclamation.REFUS) {
-                    throw erreur("Une pièce jointe n'est possible que pour contester un refus ("
-                            + reference + ").");
-                }
+                // Pièce jointe autorisée pour toute réclamation valide.
+                // Formats : PDF, JPG, PNG.
+                // Taille maximale : 5 Mo.
                 preuveService.valider(preuve);
             }
+
 
             boolean dejaOuverte = reclamationRepository
                     .findByDemande_IdOrderByDateCreationDesc(demande.getId())
