@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Acces refuse')}"></head>
+<body class="bg-light">
+<div th:replace="~{fragments/layout :: navbar}"></div>
+<main class="container py-5" style="max-width: 560px;">
+    <div class="alert alert-danger">
+        <h1 class="h5">Acces refuse</h1>
+        <p class="m-0">Vous n'avez pas le droit d'ouvrir cette page.</p>
+    </div>
+    <a th:href="@{/}" class="btn btn-outline-secondary">Retour a l'accueil</a>
+</main>
+</body>
+</html>

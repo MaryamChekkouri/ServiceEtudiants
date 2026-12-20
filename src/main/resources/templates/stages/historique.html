@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Historique des conventions')}"></head>
+<body class="bg-light">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-4">
+    <div class="mb-4">
+        <h1 class="h3 mb-0">Historique des demandes</h1>
+    </div>
+    <form th:action="@{/gestionnaire/stages/historique}" method="get" class="card border-0 shadow-sm mb-4">
+        <div class="card-body row g-3 align-items-end">
+            <div class="col-md-3">
+                <label for="etat" class="form-label">État</label>
+                <select id="etat" name="etat" class="form-select">
+                    <option value="">Tous</option>
+                    <option value="ACCEPTEE" th:selected="${filtre.etat?.name() == 'ACCEPTEE'}">Acceptée</option>
+                    <option value="REFUSEE" th:selected="${filtre.etat?.name() == 'REFUSEE'}">Refusée</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="dateDebut" class="form-label">Demandée du</label>
+                <input id="dateDebut" type="date" name="dateDebut" class="form-control" th:value="${filtre.dateDebut}">
+            </div>
+            <div class="col-md-3">
+                <label for="dateFin" class="form-label">au</label>
+                <input id="dateFin" type="date" name="dateFin" class="form-control" th:value="${filtre.dateFin}">
+            </div>
+            <div class="col-md-3">
+                <label for="recherche" class="form-label">Apogée ou e-mail</label>
+                <input id="recherche" type="text" name="recherche" class="form-control" th:value="${filtre.recherche}">
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-primary">Filtrer</button>
+                <a th:href="@{/gestionnaire/stages/historique}" class="btn btn-link">Réinitialiser</a>
+            </div>
+        </div>
+    </form>
+    <div class="card border-0 shadow-sm table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th>Référence</th><th>Type</th><th>Apogée</th>
+                <th>E-mail</th><th>Soumise le</th><th>Décision le</th><th>État</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="demande : ${demandes}">
+                <td th:text="${demande.referenceSuivi}"></td><td th:text="${demande.typeDocument}"></td>
+                <td th:text="${demande.numeroApogee}"></td><td th:text="${demande.email}"></td>
+                <td th:text="${#temporals.format(demande.dateSoumission, 'dd/MM/yyyy HH:mm')}"></td>
+                <td th:text="${demande.dateDecision == null ? '-' :
+                    #temporals.format(demande.dateDecision, 'dd/MM/yyyy HH:mm')}"></td>
+                <td th:text="${demande.etat.name() == 'ACCEPTEE' ? 'Acceptée' : 'Refusée'}"></td>
+                <td><a th:href="@{/gestionnaire/stages/{id}(id=${demande.id})}"
+                       class="btn btn-sm btn-outline-primary">Détail</a></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(demandes)}">
+                <td colspan="8" class="text-center text-secondary py-5">Aucune demande dans l'historique.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

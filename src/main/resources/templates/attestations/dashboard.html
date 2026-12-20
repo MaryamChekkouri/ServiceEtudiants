@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Tableau de bord')}"></head>
+<body class="bg-light">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4">
+    <div class="mb-4">
+        <h1 class="h3 fw-bold mb-1">Attestations</h1>
+        <p class="text-secondary mb-0">Activité de votre service.</p>
+    </div>
+
+    <th:block th:replace="~{fragments/dashboard :: stats(${stats}, 'Demandes par type de document')}"></th:block>
+</main>
+
+<th:block th:replace="~{fragments/dashboard :: scripts(${stats})}"></th:block>
+</body>
+</html>

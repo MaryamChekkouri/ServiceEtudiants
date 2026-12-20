@@ -1,245 +1,307 @@
-
 document.addEventListener("DOMContentLoaded", function () {
 
-    const etapes = [1, 2, 3, 4].map(n =>
-        document.getElementById(`etape${n}`)
-    );
-
-    const label = document.getElementById("etape-label");
-
-    function afficherEtape(numero) {
-        etapes.forEach((element, index) => {
-            element.hidden = (index !== numero - 1);
-        });
-
-        label.textContent = `Étape ${numero} / 4`;
-    }
-
-    // Les champs selon le document sélectionné
+    // ==================================================
+    // Champs propres à chaque type de document
+    // ==================================================
     const formulaires = {
+
         SCOLARITE: `
-            <label class="form-label">Année universitaire</label>
-            <input class="form-control" name="annee"
-                   placeholder="2026-2027" required>
+            <label class="form-label" for="annee">Année universitaire</label>
+            <input class="form-control" id="annee" name="annee" placeholder="2026-2027" required>
         `,
 
         REUSSITE: `
-            <label class="form-label">Formation</label>
-            <input class="form-control mb-3"
-                   name="formation" required>
-
-            <label class="form-label">Année de réussite</label>
-            <input class="form-control"
-                   name="anneeReussite"
-                   placeholder="2025-2026" required>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="formation">Formation</label>
+                    <input class="form-control" id="formation" name="formation" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="anneeReussite">Année de réussite</label>
+                    <input class="form-control" id="anneeReussite" name="anneeReussite" placeholder="2025-2026" required>
+                </div>
+            </div>
         `,
 
         RELEVE: `
-            <label class="form-label">Semestre concerné</label>
-            <select name="semestre" class="form-select" required>
+            <label class="form-label" for="semestre">Semestre concerné</label>
+            <select id="semestre" name="semestre" class="form-select" required>
                 <option value="">Choisir un semestre</option>
-                <option>S1</option>
-                <option>S2</option>
-                <option>S3</option>
-                <option>S4</option>
-                <option>S5</option>
-                <option>S6</option>
+                <option>S1</option><option>S2</option><option>S3</option>
+                <option>S4</option><option>S5</option><option>S6</option>
             </select>
         `,
 
         STAGE: `
-            <label class="form-label">Entreprise d'accueil</label>
-            <input class="form-control mb-3"
-                   name="entreprise" required>
-
-            <label class="form-label">Encadrant</label>
-            <input class="form-control mb-3"
-                   name="encadrant" required>
-
-            <label class="form-label">Date de début</label>
-            <input type="date" class="form-control mb-3"
-                   name="dateDebut" required>
-
-            <label class="form-label">Date de fin</label>
-            <input type="date" class="form-control"
-                   name="dateFin" required>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="entreprise">Entreprise d'accueil</label>
+                    <input class="form-control" id="entreprise" name="entreprise" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="encadrant">Encadrant</label>
+                    <input class="form-control" id="encadrant" name="encadrant" required>
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="sujet">Sujet du stage</label>
+                    <input class="form-control" id="sujet" name="sujet" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="dateDebut">Date de début</label>
+                    <input type="date" class="form-control" id="dateDebut" name="dateDebut" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="dateFin">Date de fin</label>
+                    <input type="date" class="form-control" id="dateFin" name="dateFin" required>
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="pieceJointe">Pièce jointe justificative</label>
+                    <input type="file" class="form-control" id="pieceJointe" name="pieceJointe"
+                           accept=".pdf,.jpg,.jpeg,.png" required>
+                    <div class="form-text">Formats autorisés : PDF, JPG, PNG. Taille maximale : 5 Mo.</div>
+                </div>
+            </div>
         `
     };
 
-    const identificationForm =
-        document.getElementById("identificationForm");
+    const TYPES_DOCUMENTS = { SCOLARITE: 1, REUSSITE: 2, RELEVE: 3, STAGE: 4 };
 
-    const documentForm =
-        document.getElementById("documentForm");
+    // Noms des champs propres aux documents (le reste du formulaire n'est pas envoyé dans "informations").
+    const CHAMPS_SPECIFIQUES = [
+        "annee", "formation", "anneeReussite", "semestre",
+        "entreprise", "encadrant", "sujet", "dateDebut", "dateFin"
+    ];
 
-    const detailsForm =
-        document.getElementById("detailsForm");
+    const form = document.getElementById("demandeForm");
+    const select = document.getElementById("typeDocument");
+    const zoneChamps = document.getElementById("champsSpecifiques");
+    const bouton = document.getElementById("soumettreDemande");
+    const resultat = document.getElementById("resultatEnvoi");
+    const etatIdentite = document.getElementById("etatIdentite");
 
-    // Étape 1 : identification
-    identificationForm.addEventListener("submit", event => {
-        event.preventDefault();
-        afficherEtape(2);
-    });
+    const email = document.getElementById("email");
+    const apogee = document.getElementById("apogee");
+    const cin = document.getElementById("cin");
 
-    // Étape 2 : choix du document
-    documentForm.addEventListener("submit", event => {
-        event.preventDefault();
-
-        const select = document.getElementById("typeDocument");
-
-        if (!select.value) {
-            select.reportValidity();
-            return;
+    // ==================================================
+    // Utilitaires
+    // ==================================================
+    function entetes(json) {
+        const h = {};
+        const token = document.querySelector('meta[name="_csrf"]');
+        const header = document.querySelector('meta[name="_csrf_header"]');
+        if (token?.content && header?.content) {
+            h[header.content] = token.content;
         }
-
-        document.getElementById("documentChoisi")
-            .textContent =
-            select.options[select.selectedIndex].text;
-
-        document.getElementById("champsSpecifiques")
-            .innerHTML = formulaires[select.value];
-
-        afficherEtape(3);
-    });
-
-    // Étape 3 : informations complémentaires
-    detailsForm.addEventListener("submit", event => {
-        event.preventDefault();
-
-        const debut = detailsForm.elements.namedItem("dateDebut");
-        const fin = detailsForm.elements.namedItem("dateFin");
-
-        if (debut && fin && fin.value < debut.value) {
-            fin.setCustomValidity(
-                "La fin du stage doit être après le début."
-            );
-            fin.reportValidity();
-            fin.addEventListener("change", () => {
-                fin.setCustomValidity("");
-            }, { once: true });
-            return;
+        if (json) {
+            h["Content-Type"] = "application/json";
         }
+        return h;
+    }
 
-        afficherResume();
-        afficherEtape(4);
-    });
+    function afficherMessage(type, texte) {
+        resultat.className = "alert mt-3 alert-" + type;
+        resultat.textContent = texte;
+        resultat.hidden = false;
+    }
 
-    function afficherResume() {
-        const select = document.getElementById("typeDocument");
-        const resume = document.getElementById("resumeDemande");
-
-        resume.replaceChildren();
-
-        function ajouterLigne(titre, valeur) {
-            const ligne = document.createElement("p");
-            const libelle = document.createElement("strong");
-
-            libelle.textContent = `${titre} : `;
-            ligne.appendChild(libelle);
-            ligne.appendChild(document.createTextNode(valeur));
-            resume.appendChild(ligne);
-        }
-
-        ajouterLigne("Email",
-            document.getElementById("email").value);
-
-        ajouterLigne("Apogée",
-            document.getElementById("apogee").value);
-
-        const cin = document.getElementById("cin").value;
-        ajouterLigne("CIN", "••••" + cin.slice(-2));
-
-        ajouterLigne("Document",
-            select.options[select.selectedIndex].text);
-
-        const noms = {
-            annee: "Année universitaire",
-            formation: "Formation",
-            anneeReussite: "Année de réussite",
-            semestre: "Semestre",
-            entreprise: "Entreprise",
-            encadrant: "Encadrant",
-            dateDebut: "Début du stage",
-            dateFin: "Fin du stage"
+    function identite() {
+        return {
+            email: email.value.trim(),
+            numeroApogee: apogee.value.trim(),
+            cin: cin.value.trim()
         };
+    }
 
-        const donnees = new FormData(detailsForm);
+    // ==================================================
+    // Vérification automatique de l'identité
+    // (dès que les trois champs sont remplis)
+    // ==================================================
+    let identiteVerifiee = false;
+    let derniereIdentite = "";
 
-        for (const [nom, valeur] of donnees.entries()) {
-            ajouterLigne(noms[nom] || nom, String(valeur));
+    function marquerIdentite(etat) {
+        [email, apogee, cin].forEach(champ => {
+            champ.classList.toggle("is-valid", etat === "ok");
+            champ.classList.toggle("is-invalid", etat === "ko");
+        });
+
+        if (etat === "ok") {
+            etatIdentite.className = "small fw-normal text-success";
+            etatIdentite.textContent = "✓ Informations vérifiées";
+        } else if (etat === "ko") {
+            etatIdentite.className = "small fw-normal text-danger";
+            etatIdentite.textContent = "Informations incorrectes";
+        } else if (etat === "encours") {
+            etatIdentite.className = "small fw-normal text-secondary";
+            etatIdentite.textContent = "Vérification…";
+        } else {
+            etatIdentite.textContent = "";
         }
     }
 
-    const boutonSoumettre =
-        document.getElementById("soumettreDemande");
+    async function verifierIdentite() {
+        const donnees = identite();
 
-    boutonSoumettre.addEventListener("click", async function () {
-
-        const resultat = document.getElementById("resultatEnvoi");
-
-        resultat.hidden = true;
-
-        const typesDocuments = {
-            SCOLARITE: 1,
-            REUSSITE: 2,
-            RELEVE: 3,
-            STAGE: 4
-        };
-
-        const typeSelectionne =
-            document.getElementById("typeDocument").value;
-
-        const informations = Object.fromEntries(
-            new FormData(detailsForm).entries()
-        );
-
-        const demande = {
-            email: document.getElementById("email").value.trim(),
-            numeroApogee:
-                document.getElementById("apogee").value.trim(),
-            cin: document.getElementById("cin").value.trim(),
-            idTypeDocument: typesDocuments[typeSelectionne],
-            informations: informations
-        };
-
-        const headers = {
-            "Content-Type": "application/json"
-        };
-
-        const csrfToken =
-            document.querySelector('meta[name="_csrf"]');
-
-        const csrfHeader =
-            document.querySelector('meta[name="_csrf_header"]');
-
-        if (csrfToken && csrfHeader &&
-            csrfToken.content && csrfHeader.content) {
-
-            headers[csrfHeader.content] = csrfToken.content;
+        if (!donnees.email || !donnees.numeroApogee || !donnees.cin || !email.checkValidity()) {
+            identiteVerifiee = false;
+            derniereIdentite = "";
+            marquerIdentite(null);
+            return false;
         }
 
-        boutonSoumettre.disabled = true;
+        const cle = JSON.stringify(donnees);
+        if (cle === derniereIdentite) {
+            return identiteVerifiee;
+        }
+        derniereIdentite = cle;
+
+        marquerIdentite("encours");
 
         try {
-            const response = await fetch(
-                "/api/etudiant/demandes",
-                {
-                    method: "POST",
-                    headers: headers,
-                    credentials: "same-origin",
-                    body: JSON.stringify(demande)
-                }
-            );
+            const response = await fetch("/api/etudiant/identite/verifier", {
+                method: "POST",
+                headers: entetes(true),
+                credentials: "same-origin",
+                body: cle
+            });
+            identiteVerifiee = response.ok;
+        } catch (e) {
+            identiteVerifiee = false;
+        }
+
+        marquerIdentite(identiteVerifiee ? "ok" : "ko");
+        return identiteVerifiee;
+    }
+
+    [email, apogee, cin].forEach(champ => {
+        champ.addEventListener("blur", verifierIdentite);
+        champ.addEventListener("input", () => {
+            identiteVerifiee = false;
+            derniereIdentite = "";
+            marquerIdentite(null);
+        });
+    });
+
+    // ==================================================
+    // Choix du document : affiche les champs adaptés
+    // ==================================================
+    select.addEventListener("change", () => {
+        zoneChamps.innerHTML = formulaires[select.value] || "";
+    });
+
+    // ==================================================
+    // Contrôles avant envoi
+    // ==================================================
+    function controlerFormulaire() {
+
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return false;
+        }
+
+        const debut = form.elements.namedItem("dateDebut");
+        const fin = form.elements.namedItem("dateFin");
+
+        if (debut && fin && fin.value < debut.value) {
+            fin.setCustomValidity("La fin du stage doit être après le début.");
+            fin.reportValidity();
+            fin.addEventListener("change", () => fin.setCustomValidity(""), { once: true });
+            return false;
+        }
+
+        if (select.value === "STAGE") {
+            const champ = form.elements.namedItem("pieceJointe");
+            const fichier = champ?.files?.[0];
+
+            if (!fichier) {
+                champ?.reportValidity();
+                return false;
+            }
+            if (fichier.size > 5 * 1024 * 1024) {
+                afficherMessage("danger", "Le fichier ne doit pas dépasser 5 Mo.");
+                return false;
+            }
+            if (!/\.(pdf|jpg|jpeg|png)$/i.test(fichier.name)) {
+                afficherMessage("danger", "Choisissez un fichier PDF, JPG ou PNG.");
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // ==================================================
+    // Envoi de la demande
+    // ==================================================
+    form.addEventListener("submit", async event => {
+
+        event.preventDefault();
+        resultat.hidden = true;
+
+        if (!controlerFormulaire()) {
+            return;
+        }
+
+        bouton.disabled = true;
+
+        if (!(await verifierIdentite())) {
+            afficherMessage("danger",
+                "Informations étudiantes incorrectes. Vérifiez votre e-mail, Apogée et CIN.");
+            email.focus();
+            bouton.disabled = false;
+            return;
+        }
+
+        const informations = {};
+        CHAMPS_SPECIFIQUES.forEach(nom => {
+            const champ = form.elements.namedItem(nom);
+            if (champ) {
+                informations[nom] = champ.value.trim();
+            }
+        });
+
+        const demande = Object.assign(identite(), {
+            idTypeDocument: TYPES_DOCUMENTS[select.value],
+            informations: informations
+        });
+
+        let body;
+        let headers;
+
+        if (select.value === "STAGE") {
+            // Convention de stage : envoi multipart avec le fichier.
+            const fichier = form.elements.namedItem("pieceJointe").files[0];
+            body = new FormData();
+            body.append("demande", new Blob([JSON.stringify(demande)], { type: "application/json" }));
+            body.append("pieceJointe", fichier, fichier.name);
+            headers = entetes(false);
+        } else {
+            body = JSON.stringify(demande);
+            headers = entetes(true);
+        }
+
+        bouton.textContent = "Envoi…";
+
+        try {
+            const response = await fetch("/api/etudiant/demandes", {
+                method: "POST",
+                headers: headers,
+                credentials: "same-origin",
+                body: body
+            });
 
             if (!response.ok) {
-                throw new Error(
-                    `Échec de la demande (HTTP ${response.status})`
-                );
+                // Le serveur explique le refus (par exemple une demande identique déjà en cours).
+                let texte = "Impossible d'enregistrer la demande (HTTP " + response.status + ").";
+                try {
+                    const erreur = await response.json();
+                    if (erreur.message) texte = erreur.message;
+                } catch (e) { /* réponse sans JSON */ }
+                throw new Error(texte);
             }
 
             const data = await response.json();
-
-            const select = document.getElementById("typeDocument");
 
             const confirmation = {
                 referenceSuivi: data.referenceSuivi,
@@ -248,58 +310,24 @@ document.addEventListener("DOMContentLoaded", function () {
             };
 
             try {
-                sessionStorage.setItem(
-                    "confirmationDemande",
-                    JSON.stringify(confirmation)
-                );
-
+                sessionStorage.setItem("confirmationDemande", JSON.stringify(confirmation));
                 window.location.assign("/confirmation");
                 return;
-
-            } catch (error) {
-                // La demande est déjà enregistrée.
-                // Si le stockage local est bloqué, afficher
-                // la référence sans relancer la soumission.
-                resultat.className = "alert alert-success mt-3";
-                resultat.textContent =
-                    "Demande enregistrée ! Référence : " +
-                    data.referenceSuivi;
-
-                resultat.hidden = false;
-                boutonSoumettre.textContent = "Demande envoyée";
+            } catch (storageError) {
+                // La demande est enregistrée : on affiche la référence ici.
             }
 
-            resultat.className = "alert alert-success mt-3";
-            resultat.textContent =
-                `Demande enregistrée ! Référence : ${data.referenceSuivi}. ` +
-                `Statut : ${data.etat}`;
-
-            resultat.hidden = false;
-
-            boutonSoumettre.textContent = "Demande envoyée";
+            afficherMessage("success",
+                "Demande enregistrée. Référence : " + data.referenceSuivi
+                + ". Elle vous a aussi été envoyée par e-mail.");
+            bouton.textContent = "Demande envoyée";
 
         } catch (error) {
-
-            resultat.className = "alert alert-danger mt-3";
-
-            resultat.textContent =
-                "Impossible d'enregistrer la demande. " +
-                "Vérifiez vos informations ou la connexion au serveur. " +
-                error.message;
-
-            resultat.hidden = false;
-            boutonSoumettre.disabled = false;
+            afficherMessage("danger", error.message === "Failed to fetch"
+                ? "Connexion au serveur impossible. Réessayez dans un instant."
+                : error.message);
+            bouton.textContent = "Envoyer la demande";
+            bouton.disabled = false;
         }
     });
-
-    document.getElementById("retour1")
-        .addEventListener("click", () => afficherEtape(1));
-
-    document.getElementById("retour2")
-        .addEventListener("click", () => afficherEtape(2));
-
-    document.getElementById("retour3")
-        .addEventListener("click", () => afficherEtape(3));
-
-    afficherEtape(1);
 });

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Détail de la convention')}"></head>
+<body class="bg-light">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-4">
+    <div th:if="${succes}" class="alert alert-success" th:text="${succes}"></div>
+    <div th:if="${erreur}" class="alert alert-danger" th:text="${erreur}"></div>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div><h1 class="h3 mb-1">Détail de la convention de stage</h1>
+            <p class="text-secondary mb-0">Informations du stage et décision de traitement.</p></div>
+        <a th:href="@{/gestionnaire/stages/dashboard}" class="btn btn-outline-secondary">Tableau de bord</a>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white"><h2 class="h5 mb-0">Demande</h2></div>
+        <div class="card-body row g-3">
+            <div class="col-md-6"><span class="text-secondary small">Référence</span>
+                <p class="fw-semibold" th:text="${demande.referenceSuivi}"></p></div>
+            <div class="col-md-6"><span class="text-secondary small">Document</span>
+                <p class="fw-semibold" th:text="${demande.typeDocument}"></p></div>
+            <div class="col-md-6"><span class="text-secondary small">Soumise le</span>
+                <p th:text="${#temporals.format(demande.dateSoumission, 'dd/MM/yyyy HH:mm')}"></p></div>
+            <div class="col-md-6"><span class="text-secondary small">État</span>
+                <p th:text="${demande.etat.name() == 'EN_ATTENTE' ? 'En attente' :
+                    (demande.etat.name() == 'ACCEPTEE' ? 'Acceptée' : 'Refusée')}"></p></div>
+            <div class="col-md-6" th:if="${demande.dateDecision != null}">
+                <span class="text-secondary small">Décision le</span>
+                <p th:text="${#temporals.format(demande.dateDecision, 'dd/MM/yyyy HH:mm')}"></p></div>
+            <div class="col-12" th:if="${demande.motifRefus != null}">
+                <span class="text-secondary small">Motif du refus</span>
+                <div class="alert alert-danger mb-0" th:text="${demande.motifRefus}"></div></div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white"><h2 class="h5 mb-0">Étudiant</h2></div>
+        <div class="card-body row g-3">
+            <div class="col-md-6"><span class="text-secondary small">Nom complet</span>
+                <p th:text="${demande.prenom + ' ' + demande.nom}"></p></div>
+            <div class="col-md-6"><span class="text-secondary small">E-mail</span>
+                <p th:text="${demande.email}"></p></div>
+            <div class="col-md-6"><span class="text-secondary small">Numéro Apogée</span>
+                <p th:text="${demande.numeroApogee}"></p></div>
+            <div class="col-md-6"><span class="text-secondary small">CIN</span>
+                <p th:text="${demande.cin}"></p></div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white"><h2 class="h5 mb-0">Informations du stage</h2></div>
+        <div class="card-body">
+            <p th:if="${#lists.isEmpty(demande.informations)}" class="text-secondary mb-0">
+                Aucune information de stage n'a été fournie.</p>
+            <div class="row g-3" th:unless="${#lists.isEmpty(demande.informations)}">
+                <div class="col-md-6" th:each="information : ${demande.informations}">
+                    <span class="text-secondary small" th:text="${information.nomChamp}"></span>
+                    <p class="fw-semibold" th:text="${information.valeur}"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white"><h2 class="h5 mb-0">Pièces jointes</h2></div>
+        <div class="card-body">
+            <p th:if="${#lists.isEmpty(demande.piecesJointes)}" class="text-secondary mb-0">Aucune pièce jointe.</p>
+            <div th:each="piece : ${demande.piecesJointes}"
+                 class="d-flex justify-content-between align-items-center border rounded p-3 mb-2">
+                <span th:text="${piece.nomFichier}">Document</span>
+                <div class="d-flex gap-2 align-items-center">
+                    <span class="badge text-bg-secondary" th:text="${piece.typeMime ?: 'Document'}">PDF</span>
+                    <a class="btn btn-sm btn-outline-primary"
+                       th:href="@{/gestionnaire/stages/{id}/pieces-jointes/{pieceId}/telecharger(id=${demande.id}, pieceId=${piece.id})}">
+                        Télécharger
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4" th:if="${demande.etat.name() == 'EN_ATTENTE'}">
+        <div class="card-header bg-white"><h2 class="h5 mb-0">Traiter la demande</h2></div>
+        <div class="card-body">
+            <form th:action="@{/gestionnaire/stages/{id}/accepter(id=${demande.id})}" method="post" class="mb-3">
+                <button type="submit" class="btn btn-success">Accepter et générer la convention</button>
+            </form>
+            <hr>
+            <form th:action="@{/gestionnaire/stages/{id}/refuser(id=${demande.id})}" method="post">
+                <label for="motif" class="form-label fw-semibold">Motif du refus *</label>
+                <textarea id="motif" name="motif" class="form-control mb-3" rows="4" required></textarea>
+                <button type="submit" class="btn btn-danger">Refuser la demande</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4" th:if="${demande.etat.name() != 'EN_ATTENTE'}">
+        <div class="card-header bg-white"><h2 class="h5 mb-0">Notification par e-mail</h2></div>
+        <div class="card-body">
+            <div th:if="${demande.emailEnvoye}" class="alert alert-success mb-0">
+                La décision a été envoyée à l'étudiant.</div>
+            <div th:unless="${demande.emailEnvoye}">
+                <div class="alert alert-danger">
+                    <strong>Échec de l'envoi.</strong>
+                    <p class="mb-0 mt-2" th:text="${demande.erreurEmail ?: 'Aucune erreur détaillée disponible.'}"></p>
+                </div>
+                <form th:action="@{/gestionnaire/stages/{id}/renvoyer-email(id=${demande.id})}" method="post">
+                    <button type="submit" class="btn btn-primary">Renvoyer l'e-mail</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+</body>
+</html>

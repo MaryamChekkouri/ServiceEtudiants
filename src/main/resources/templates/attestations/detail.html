@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Détail de la demande')}"></head>
+<body class="bg-light">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4">
+
+    <div th:if="${succes}" class="alert alert-success" th:text="${succes}"></div>
+    <div th:if="${erreur}" class="alert alert-danger" th:text="${erreur}"></div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1">Détail de la demande</h1>
+            <p class="text-secondary mb-0">Consultation des informations de l'étudiant.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a th:if="${demande.etat.name() != 'REFUSEE'}"
+               th:href="@{/gestionnaire/attestations/{id}/document(id=${demande.id})}"
+               class="btn btn-primary">Télécharger l'attestation</a>
+            <a th:href="@{/gestionnaire/dashboard}" class="btn btn-outline-secondary">Tableau de bord</a>
+        </div>
+    </div>
+
+    <!-- Informations générales -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3"><h2 class="h5 mb-0">Informations générales</h2></div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="text-secondary small">Référence</label>
+                    <p class="fw-semibold" th:text="${demande.referenceSuivi}"></p>
+                </div>
+                <div class="col-md-6">
+                    <label class="text-secondary small">Type de document</label>
+                    <p class="fw-semibold" th:text="${demande.typeDocument}"></p>
+                </div>
+                <div class="col-md-6">
+                    <label class="text-secondary small">Date de soumission</label>
+                    <p th:text="${#temporals.format(demande.dateSoumission, 'dd/MM/yyyy HH:mm')}"></p>
+                </div>
+                <div class="col-md-6">
+                    <label class="text-secondary small">État</label>
+                    <p>
+                        <span class="badge"
+                              th:classappend="${demande.etat.name() == 'EN_ATTENTE' ? ' text-bg-warning' : (demande.etat.name() == 'ACCEPTEE' ? ' text-bg-success' : ' text-bg-danger')}"
+                              th:text="${demande.etat.name() == 'EN_ATTENTE' ? 'En attente' : (demande.etat.name() == 'ACCEPTEE' ? 'Acceptée' : 'Refusée')}">
+                        </span>
+                    </p>
+                </div>
+                <div class="col-md-6" th:if="${demande.dateDecision != null}">
+                    <label class="text-secondary small">Date de décision</label>
+                    <p th:text="${#temporals.format(demande.dateDecision, 'dd/MM/yyyy HH:mm')}"></p>
+                </div>
+                <div class="col-12" th:if="${demande.motifRefus != null}">
+                    <label class="text-secondary small">Motif du refus</label>
+                    <div class="alert alert-danger mb-0" th:text="${demande.motifRefus}"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Informations étudiant -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3"><h2 class="h5 mb-0">Informations de l'étudiant</h2></div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="text-secondary small">Nom complet</label>
+                    <p class="fw-semibold" th:text="${demande.prenom + ' ' + demande.nom}"></p>
+                </div>
+                <div class="col-md-6">
+                    <label class="text-secondary small">Adresse e-mail</label>
+                    <p th:text="${demande.email}"></p>
+                </div>
+                <div class="col-md-6">
+                    <label class="text-secondary small">Numéro Apogée</label>
+                    <p th:text="${demande.numeroApogee}"></p>
+                </div>
+                <div class="col-md-6">
+                    <label class="text-secondary small">CIN</label>
+                    <p th:text="${demande.cin}"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Informations supplémentaires -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3"><h2 class="h5 mb-0">Informations supplémentaires</h2></div>
+        <div class="card-body">
+            <div th:if="${#lists.isEmpty(demande.informations)}" class="text-secondary">
+                Aucune information supplémentaire fournie.
+            </div>
+            <div class="row g-3" th:unless="${#lists.isEmpty(demande.informations)}">
+                <div class="col-md-6" th:each="information : ${demande.informations}">
+                    <label class="text-secondary small" th:text="${information.nomChamp}"></label>
+                    <p class="fw-semibold" th:text="${information.valeur}"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Actions de traitement -->
+    <div class="card border-0 shadow-sm mb-4" th:if="${demande.etat.name() == 'EN_ATTENTE'}">
+        <div class="card-header bg-white py-3"><h2 class="h5 mb-0">Traiter la demande</h2></div>
+        <div class="card-body">
+            <form th:action="@{/gestionnaire/attestations/{id}/accepter(id=${demande.id})}" method="post" class="mb-3">
+                <button type="submit" class="btn btn-success">Accepter la demande</button>
+            </form>
+            <hr>
+            <form th:action="@{/gestionnaire/attestations/{id}/refuser(id=${demande.id})}" method="post">
+                <div class="mb-3">
+                    <label for="motif" class="form-label fw-semibold">Motif du refus *</label>
+                    <textarea id="motif" name="motif" class="form-control" rows="4"
+                              placeholder="Expliquez pourquoi cette demande est refusée..." required></textarea>
+                    <small class="text-secondary">Le motif est obligatoire.</small>
+                </div>
+                <button type="submit" class="btn btn-danger">Refuser la demande</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Suivi de l'envoi de l'email -->
+    <div class="card border-0 shadow-sm mb-4" th:if="${demande.etat.name() != 'EN_ATTENTE'}">
+        <div class="card-header bg-white py-3"><h2 class="h5 mb-0">Notification par email</h2></div>
+        <div class="card-body">
+            <div th:if="${demande.emailEnvoye}" class="alert alert-success">
+                Email envoyé avec succès à l'étudiant.
+            </div>
+            <div th:unless="${demande.emailEnvoye}">
+                <div class="alert alert-danger">
+                    <strong>Échec de l'envoi de l'email.</strong>
+                    <p class="mb-0 mt-2"
+                       th:text="${demande.erreurEmail != null ? demande.erreurEmail : 'Aucune erreur détaillée disponible.'}"></p>
+                </div>
+                <form th:action="@{/gestionnaire/attestations/{id}/renvoyer-email(id=${demande.id})}" method="post">
+                    <button type="submit" class="btn btn-primary">Renvoyer l'email</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+</main>
+</body>
+</html>

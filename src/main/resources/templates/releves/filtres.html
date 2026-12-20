@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<form th:fragment="filtres(url, historique)" th:action="@{${url}}" method="get"
+      class="card border-0 shadow-sm mb-4">
+    <div class="card-body row g-3 align-items-end">
+
+
+
+        <div class="col-md-2">
+            <label class="form-label">État</label>
+            <select name="etat" class="form-select">
+                <option value="">Tous</option>
+                <option value="EN_ATTENTE" th:unless="${historique}"
+                        th:selected="${filtre.etat?.name() == 'EN_ATTENTE'}">En attente</option>
+                <option value="ACCEPTEE"
+                        th:selected="${filtre.etat?.name() == 'ACCEPTEE'}">Acceptée</option>
+                <option value="REFUSEE"
+                        th:selected="${filtre.etat?.name() == 'REFUSEE'}">Refusée</option>
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <label class="form-label">Demandée du</label>
+            <input type="date" name="dateDebut" class="form-control" th:value="${filtre.dateDebut}">
+        </div>
+
+        <div class="col-md-2">
+            <label class="form-label">au</label>
+            <input type="date" name="dateFin" class="form-control" th:value="${filtre.dateFin}">
+        </div>
+
+        <div class="col-md-3">
+            <label class="form-label">Apogée ou e-mail</label>
+            <input type="text" name="recherche" class="form-control" th:value="${filtre.recherche}">
+        </div>
+
+        <div class="col-12">
+            <button type="submit" class="btn btn-primary">Filtrer</button>
+            <a th:href="@{${url}}" class="btn btn-link">Réinitialiser</a>
+        </div>
+    </div>
+</form>
+
+</body>
+</html>

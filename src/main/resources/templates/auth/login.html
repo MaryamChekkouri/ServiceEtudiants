@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Connexion')}"></head>
+<body class="page-connexion">
+
+<style>
+    .page-connexion {
+        min-height: 100vh;
+        margin: 0;
+        background: #fff !important;
+    }
+
+    .connexion {
+        display: flex;
+        min-height: 100vh;
+    }
+
+    /* ---------- Panneau bleu à gauche ---------- */
+    .connexion-gauche {
+        position: relative;
+        flex: 0 0 46%;
+        background: #16324c;
+        color: #fff;
+        padding: 48px 56px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .connexion-gauche .vagues {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        opacity: .18;
+        pointer-events: none;
+    }
+
+    .logo-blanc {
+        background: #fff;
+        border-radius: 14px;
+        padding: 12px 18px;
+        display: inline-block;
+        align-self: flex-start;
+    }
+
+    .logo-blanc img {
+        height: 64px;
+        display: block;
+    }
+
+    .connexion-texte {
+        margin-top: auto;
+        margin-bottom: auto;
+        max-width: 440px;
+        position: relative;
+    }
+
+    .connexion-texte h1 {
+        font-size: 34px;
+        font-weight: 700;
+        line-height: 1.2;
+        margin-bottom: 14px;
+    }
+
+    .connexion-texte p {
+        color: #d1dce8;
+        font-size: 15px;
+        margin-bottom: 28px;
+    }
+
+    .liste-services {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .liste-services li {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 0;
+        border-top: 1px solid rgba(255, 255, 255, .12);
+        font-size: 15px;
+    }
+
+    .liste-services li:last-child {
+        border-bottom: 1px solid rgba(255, 255, 255, .12);
+    }
+
+    .liste-services i {
+        font-size: 18px;
+        color: #b7cadc;
+    }
+
+    .connexion-pied {
+        position: relative;
+        font-size: 12px;
+        color: #b7cadc;
+    }
+
+    /* ---------- Formulaire à droite ---------- */
+    .connexion-droite {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 24px;
+        background: #f4f7fb;
+    }
+
+    .connexion-boite {
+        width: 100%;
+        max-width: 400px;
+    }
+
+    .connexion-boite h2 {
+        font-size: 26px;
+        font-weight: 700;
+        color: #16324c;
+        margin-bottom: 6px;
+    }
+
+    .connexion-boite .sous-titre {
+        color: #6b7a8c;
+        margin-bottom: 28px;
+    }
+
+    .champ {
+        position: relative;
+    }
+
+    .champ i {
+        position: absolute;
+        left: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #8a97a8;
+    }
+
+    .champ .form-control {
+        padding: 12px 14px 12px 42px;
+        border-radius: 10px;
+        border-color: #d5deea;
+        background: #fff;
+    }
+
+    .champ .form-control:focus {
+        border-color: #285dab;
+        box-shadow: 0 0 0 3px #285dab20;
+    }
+
+    .btn-connexion {
+        padding: 12px;
+        border-radius: 10px;
+        font-weight: 600;
+        background: #285dab;
+        border-color: #285dab;
+    }
+
+    .btn-connexion:hover {
+        background: #174682;
+        border-color: #174682;
+    }
+
+    .logo-mobile {
+        display: none;
+    }
+
+    /* ---------- Petit écran : seulement le formulaire ---------- */
+    @media (max-width: 900px) {
+        .connexion-gauche {
+            display: none;
+        }
+
+        .logo-mobile {
+            display: block;
+            height: 56px;
+            margin-bottom: 28px;
+        }
+    }
+</style>
+
+<div class="connexion">
+
+    <section class="connexion-gauche">
+        <a th:href="@{/}" class="logo-blanc">
+            <img th:src="@{/images/logo-ensat.png}" alt="ENSA Tétouan">
+        </a>
+
+        <div class="connexion-texte">
+            <h1>Services pour les étudiants</h1>
+            <p>Espace réservé à l'administration générale et aux gestionnaires de service.</p>
+
+            <ul class="liste-services">
+                <li><i class="bi bi-file-earmark-text"></i> Attestations de scolarité et de réussite</li>
+                <li><i class="bi bi-journal-check"></i> Relevés de notes</li>
+                <li><i class="bi bi-briefcase"></i> Conventions de stage</li>
+            </ul>
+        </div>
+
+        <div class="connexion-pied">École Nationale des Sciences Appliquées de Tétouan</div>
+
+        <!-- Vagues rappelant le logo de l'école -->
+        <svg class="vagues" viewBox="0 0 600 220" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 120 C 100 80, 200 160, 300 120 S 500 80, 600 120" fill="none" stroke="#fff" stroke-width="3"/>
+            <path d="M0 150 C 100 110, 200 190, 300 150 S 500 110, 600 150" fill="none" stroke="#fff" stroke-width="3"/>
+            <path d="M0 180 C 100 140, 200 220, 300 180 S 500 140, 600 180" fill="none" stroke="#fff" stroke-width="3"/>
+        </svg>
+    </section>
+
+    <section class="connexion-droite">
+        <div class="connexion-boite">
+            <img th:src="@{/images/logo-ensat.png}" alt="ENSA Tétouan" class="logo-mobile">
+
+            <h2>Connexion</h2>
+            <p class="sous-titre">Entrez vos identifiants pour accéder à votre espace.</p>
+
+            <div th:if="${param.error}" class="alert alert-danger">
+                Identifiant ou mot de passe incorrect, ou compte désactivé.
+            </div>
+            <div th:if="${param.logout}" class="alert alert-success">
+                Vous avez été déconnecté.
+            </div>
+
+            <form th:action="@{/login}" method="post">
+                <div class="mb-3">
+                    <label for="username" class="form-label fw-semibold">Identifiant</label>
+                    <div class="champ">
+                        <i class="bi bi-person"></i>
+                        <input type="text" class="form-control" id="username" name="username" required autofocus>
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label for="password" class="form-label fw-semibold">Mot de passe</label>
+                    <div class="champ">
+                        <i class="bi bi-lock"></i>
+                        <input type="password" class="form-control" id="password" name="password" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-connexion w-100">Se connecter</button>
+            </form>
+        </div>
+    </section>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Demandes à traiter')}"></head>
+<body class="bg-light">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4">
+    <div class="mb-4">
+        <h1 class="h3 fw-bold mb-1">Demandes à traiter</h1>
+        <p class="text-secondary mb-0" th:text="${titre}">Service</p>
+    </div>
+
+    <th:block th:replace="~{fragments/dashboard :: aTraiter(${demandes}, ${base})}"></th:block>
+</main>
+</body>
+</html>

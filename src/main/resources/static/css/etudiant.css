@@ -1,4 +1,3 @@
-
 :root {
     --primary: #16324c;
     --blue: #285dab;
@@ -24,9 +23,25 @@ body {
     font-size: 13px;
 }
 
+.brand::before {
+    content: "";
+    display: block;
+    width: 170px;
+    height: 62px;
+    background: url("../images/logo-ensat.png") left center / contain no-repeat;
+    border-right: 1px solid var(--border);
+    padding-right: 18px;
+    box-sizing: content-box;
+}
+
+/* Le logo remplace le texte "ENSA TÉTOUAN" */
 .brand strong {
-    font-size: 15px;
-    line-height: 1.2;
+    display: none;
+}
+
+.brand span {
+    font-size: 14px;
+    font-weight: 600;
 }
 
 nav a, nav span {
@@ -105,6 +120,12 @@ footer {
 @media (max-width: 576px) {
     .brand {
         gap: 12px;
+    }
+
+    .brand::before {
+        width: 110px;
+        height: 42px;
+        padding-right: 12px;
     }
 
     nav {

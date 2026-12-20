@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 
@@ -52,8 +51,8 @@
             <h2 id="referenceSuivi"></h2>
 
             <p class="small text-muted mb-0">
-                Conservez cette référence pour
-                suivre votre demande.
+                Une copie de cette référence vous a été envoyée par e-mail.
+                Conservez-la pour suivre votre demande.
             </p>
         </div>
 
@@ -75,9 +74,10 @@
 
         <div class="d-flex justify-content-center gap-2 mt-4">
 
-            <button class="btn btn-primary" disabled>
-                Suivre ma demande
-            </button>
+            <a th:href="@{/suivi}"
+               class="btn btn-primary">
+                Suivre mes demandes
+            </a>
 
             <a href="/" class="btn btn-outline-secondary">
                 Retour à l'accueil
@@ -85,8 +85,7 @@
         </div>
 
         <p class="small text-muted mt-3">
-            Le suivi sera disponible après
-            la mise en place de la vérification par email.
+            Chaque demande a sa propre référence : utilisez-la pour suivre cette demande.
         </p>
 
     </section>

@@ -1,410 +1,122 @@
-
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Services étudiants - ENSA Tétouan</title>
 
     <!-- Protection CSRF Spring Security -->
     <meta name="_csrf" th:content="${_csrf != null ? _csrf.token : ''}">
-    <meta name="_csrf_header"
-          th:content="${_csrf != null ? _csrf.headerName : ''}">
+    <meta name="_csrf_header" th:content="${_csrf != null ? _csrf.headerName : ''}">
 
-    <!-- Bootstrap -->
-    <link
-            href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-            rel="stylesheet">
-
-    <!-- CSS personnalisé -->
-    <link rel="stylesheet" th:href="@{/css/etudiant.css}"
-          href="/css/etudiant.css">
-
-    <!-- JavaScript -->
-    <script th:src="@{/js/etudiant.js}"
-            src="/js/etudiant.js" defer></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/etudiant.css}" href="/css/etudiant.css">
+    <script th:src="@{/js/etudiant.js}" src="/js/etudiant.js" defer></script>
 </head>
 
 <body>
 
-<!-- ========================================= -->
-<!-- BARRE DE NAVIGATION                       -->
-<!-- ========================================= -->
-
 <header class="site-header">
-    <div class="container d-flex justify-content-between
-                align-items-center py-3 flex-wrap gap-3">
-
+    <div class="container d-flex justify-content-between align-items-center py-3 flex-wrap gap-3">
         <div class="brand">
             <strong>ENSA<br>TÉTOUAN</strong>
             <span>Services pour les étudiants</span>
         </div>
 
         <nav class="d-flex gap-3">
-            <a href="/" class="active">Accueil</a>
-
-            <span>Suivre une demande</span>
-
-            <a href="/reclamation">Réclamations</a>
+            <a th:href="@{/}" class="active">Accueil</a>
+            <a th:href="@{/suivi}">Suivre une demande</a>
+            <a th:href="@{/reclamation}">Réclamations</a>
         </nav>
-
     </div>
 </header>
 
-<!-- ========================================= -->
-<!-- CONTENU PRINCIPAL                         -->
-<!-- ========================================= -->
-
 <main class="container py-4">
 
-    <!-- Présentation de l'application -->
     <section class="hero p-4 p-md-5 rounded-3">
-
-        <small>
-            VOTRE ESPACE ÉTUDIANT - SANS CONNEXION
-        </small>
-
-        <h1 class="mt-3">
-            Vos démarches administratives,<br>
-            en toute simplicité.
-        </h1>
-
-        <p>
-            Demandez vos documents administratifs
-            et suivez leur traitement en ligne.
-        </p>
-
+        <small>VOTRE ESPACE ÉTUDIANT - SANS CONNEXION</small>
+        <h1 class="mt-3">Vos démarches administratives,<br>en toute simplicité.</h1>
+        <p>Demandez vos documents administratifs et suivez leur traitement en ligne.</p>
     </section>
 
     <div class="row g-4 mt-2">
 
-        <!-- ================================= -->
-        <!-- FORMULAIRE PRINCIPAL              -->
-        <!-- ================================= -->
-
         <div class="col-lg-8">
-
             <div class="form-card p-4 rounded-3">
 
-                <div class="d-flex justify-content-between
-                            align-items-center mb-3">
+                <h2 class="h5 mb-4">Nouvelle demande</h2>
 
-                    <h2 class="h5 mb-0">
-                        Nouvelle demande
-                    </h2>
+                <form id="demandeForm" novalidate>
 
-                    <span id="etape-label">
-                        Étape 1 / 4
-                    </span>
+                    <!-- Informations de l'étudiant -->
+                    <fieldset class="mb-4">
+                        <legend class="h6 d-flex justify-content-between align-items-center">
+                            <span>Vos informations</span>
+                            <span id="etatIdentite" class="small fw-normal" aria-live="polite"></span>
+                        </legend>
 
-                </div>
-
-                <!-- ========================= -->
-                <!-- ETAPE 1 : IDENTIFICATION  -->
-                <!-- ========================= -->
-
-                <section id="etape1">
-
-                    <h3 class="h6">
-                        Informations de l'étudiant
-                    </h3>
-
-                    <p class="text-muted small">
-                        Renseignez vos informations universitaires
-                        pour commencer votre demande.
-                    </p>
-
-                    <form id="identificationForm">
-
-                        <!-- Email -->
-                        <div class="mb-3">
-
-                            <label for="email"
-                                   class="form-label">
-                                Adresse email
-                            </label>
-
-                            <input type="email"
-                                   class="form-control"
-                                   id="email"
-                                   name="email"
-                                   placeholder="exemple@etu.uae.ac.ma"
-                                   autocomplete="email"
-                                   required>
-
+                        <div class="row g-3">
+                            <div class="col-md-12">
+                                <label for="email" class="form-label">Adresse e-mail</label>
+                                <input type="email" class="form-control champ-identite" id="email" name="email"
+                                       placeholder="exemple@etu.uae.ac.ma" autocomplete="email" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="apogee" class="form-label">Numéro Apogée</label>
+                                <input type="text" class="form-control champ-identite" id="apogee" name="numeroApogee"
+                                       maxlength="20" placeholder="Votre numéro Apogée" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="cin" class="form-label">CIN</label>
+                                <input type="text" class="form-control champ-identite" id="cin" name="cin"
+                                       maxlength="10" placeholder="Votre CIN" required>
+                            </div>
                         </div>
+                    </fieldset>
 
-                        <!-- Numéro Apogée -->
-                        <div class="mb-3">
+                    <!-- Document demandé -->
+                    <fieldset class="mb-4">
+                        <legend class="h6">Document demandé</legend>
 
-                            <label for="apogee"
-                                   class="form-label">
-                                Numéro Apogée
-                            </label>
+                        <label for="typeDocument" class="form-label">Type de document</label>
+                        <select id="typeDocument" name="typeDocument" class="form-select" required>
+                            <option value="">-- Choisir un document --</option>
+                            <option value="SCOLARITE">Attestation de scolarité</option>
+                            <option value="REUSSITE">Attestation de réussite</option>
+                            <option value="RELEVE">Relevé de notes</option>
+                            <option value="STAGE">Convention de stage</option>
+                        </select>
 
-                            <input type="text"
-                                   class="form-control"
-                                   id="apogee"
-                                   name="numeroApogee"
-                                   maxlength="20"
-                                   placeholder="Votre numéro Apogée"
-                                   required>
+                        <!-- Champs propres au document choisi -->
+                        <div id="champsSpecifiques" class="mt-3"></div>
+                    </fieldset>
 
-                        </div>
+                    <button type="submit" id="soumettreDemande" class="btn btn-primary px-4">
+                        Envoyer la demande
+                    </button>
 
-                        <!-- CIN -->
-                        <div class="mb-3">
-
-                            <label for="cin"
-                                   class="form-label">
-                                CIN
-                            </label>
-
-                            <input type="text"
-                                   class="form-control"
-                                   id="cin"
-                                   name="cin"
-                                   maxlength="10"
-                                   placeholder="Votre CIN"
-                                   required>
-
-                        </div>
-
-                        <button type="submit"
-                                class="btn btn-primary">
-                            Continuer →
-                        </button>
-
-                    </form>
-
-                </section>
-
-                <!-- ========================= -->
-                <!-- ETAPE 2 : DOCUMENT        -->
-                <!-- ========================= -->
-
-                <section id="etape2" hidden>
-
-                    <h3 class="h6">
-                        Choisir un document
-                    </h3>
-
-                    <p class="text-muted small">
-                        Sélectionnez le type de document
-                        que vous souhaitez demander.
-                    </p>
-
-                    <form id="documentForm">
-
-                        <div class="mb-4">
-
-                            <label for="typeDocument"
-                                   class="form-label">
-                                Type de document
-                            </label>
-
-                            <select id="typeDocument"
-                                    name="typeDocument"
-                                    class="form-select"
-                                    required>
-
-                                <option value="">
-                                    -- Choisir un document --
-                                </option>
-
-                                <option value="SCOLARITE">
-                                    Attestation de scolarité
-                                </option>
-
-                                <option value="REUSSITE">
-                                    Attestation de réussite
-                                </option>
-
-                                <option value="RELEVE">
-                                    Relevé de notes
-                                </option>
-
-                                <option value="STAGE">
-                                    Convention de stage
-                                </option>
-
-                            </select>
-
-                        </div>
-
-                        <div class="d-flex gap-2 flex-wrap">
-
-                            <button type="button"
-                                    id="retour1"
-                                    class="btn btn-outline-secondary">
-                                ← Retour
-                            </button>
-
-                            <button type="submit"
-                                    class="btn btn-primary">
-                                Continuer →
-                            </button>
-
-                        </div>
-
-                    </form>
-
-                </section>
-
-                <!-- ========================= -->
-                <!-- ETAPE 3 : DETAILS         -->
-                <!-- ========================= -->
-
-                <section id="etape3" hidden>
-
-                    <h3 class="h6">
-                        Informations complémentaires
-                    </h3>
-
-                    <p class="text-muted">
-                        Document sélectionné :
-                        <strong id="documentChoisi"></strong>
-                    </p>
-
-                    <form id="detailsForm">
-
-                        <!-- Champs ajoutés automatiquement
-                             selon le type de document -->
-                        <div id="champsSpecifiques"></div>
-
-                        <div class="d-flex gap-2 mt-4 flex-wrap">
-
-                            <button type="button"
-                                    id="retour2"
-                                    class="btn btn-outline-secondary">
-                                ← Retour
-                            </button>
-
-                            <button type="submit"
-                                    class="btn btn-primary">
-                                Vérifier le formulaire →
-                            </button>
-
-                        </div>
-
-                    </form>
-
-                    <div id="resultatVerification"
-                         class="alert alert-info mt-3"
-                         role="status"
-                         hidden>
-                    </div>
-
-                </section>
-
-                <!-- ========================= -->
-                <!-- ETAPE 4 : RECAPITULATIF   -->
-                <!-- ========================= -->
-
-                <section id="etape4" hidden>
-
-                    <h3 class="h5 mb-3">
-                        Récapitulatif de votre demande
-                    </h3>
-
-                    <p class="text-muted">
-                        Vérifiez vos informations avant
-                        de soumettre votre demande.
-                    </p>
-
-                    <!-- Résumé généré par JavaScript -->
-                    <div id="resumeDemande"
-                         class="resume-card mb-4">
-                    </div>
-
-                    <div class="alert alert-info">
-
-                        Après confirmation, votre demande
-                        sera transmise au service administratif
-                        concerné.
-
-                    </div>
-
-                    <!-- Boutons de navigation et envoi -->
-                    <div class="d-flex gap-2 flex-wrap">
-
-                        <button type="button"
-                                id="retour3"
-                                class="btn btn-outline-secondary">
-                            ← Modifier
-                        </button>
-
-                        <button type="button"
-                                id="soumettreDemande"
-                                class="btn btn-primary">
-                            Soumettre la demande
-                        </button>
-
-                    </div>
-
-                    <!-- Résultat de l'enregistrement -->
-                    <div id="resultatEnvoi"
-                         class="alert mt-3"
-                         role="status"
-                         aria-live="polite"
-                         hidden>
-                    </div>
-
-                </section>
+                    <div id="resultatEnvoi" class="alert mt-3" role="alert" aria-live="polite" hidden></div>
+                </form>
 
             </div>
-
         </div>
 
-        <!-- ================================= -->
-        <!-- PANNEAU D'INFORMATIONS            -->
-        <!-- ================================= -->
-
         <aside class="col-lg-4">
-
             <div class="info-card p-4 rounded-3">
-
-                <h3 class="h6 mb-4">
-                    Comment ça marche ?
-                </h3>
-
-                <p>
-                    01 — Renseignez vos informations
-                </p>
-
-                <p>
-                    02 — Choisissez votre document
-                </p>
-
-                <p>
-                    03 — Complétez votre demande
-                </p>
-
-                <p>
-                    04 — Vérifiez et soumettez
-                </p>
-
-                <p>
-                    05 — Suivez son traitement
-                </p>
-
+                <h3 class="h6 mb-4">Comment ça marche ?</h3>
+                <p>01 : Remplissez le formulaire. Vos informations sont vérifiées automatiquement.</p>
+                <p>02 : Envoyez la demande. Votre référence s'affiche et vous est envoyée par e-mail.</p>
+                <p>03 : Suivez son traitement avec cette référence.</p>
             </div>
-
         </aside>
 
     </div>
-
 </main>
 
-<!-- ========================================= -->
-<!-- PIED DE PAGE                              -->
-<!-- ========================================= -->
-
 <footer class="text-center py-4">
-    ENSA Tétouan — Services administratifs
+    ENSA Tétouan, services administratifs
 </footer>
 
 </body>

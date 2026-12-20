@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Historique')}"></head>
+<body class="bg-light">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4">
+    <div class="mb-4">
+        <h1 class="h3 mb-0">Historique des demandes</h1>
+    </div>
+
+    <form th:replace="~{attestations/filtres :: filtres('/gestionnaire/attestations/historique', true)}"></form>
+
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Référence</th><th>Étudiant</th><th>Type</th><th>Demandée le</th>
+                    <th>Décidée le</th><th>Décision</th><th>Motif du refus</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="demande : ${demandes}">
+                    <td><a th:href="@{/gestionnaire/attestations/{id}(id=${demande.id})}"
+                           th:text="${demande.referenceSuivi}"></a></td>
+                    <td>
+                        <div th:text="${demande.numeroApogee}"></div>
+                        <small class="text-secondary" th:text="${demande.email}"></small>
+                    </td>
+                    <td th:text="${demande.typeDocument}"></td>
+                    <td th:text="${#temporals.format(demande.dateSoumission, 'dd/MM/yyyy HH:mm')}"></td>
+                    <td th:text="${demande.dateDecision != null ? #temporals.format(demande.dateDecision, 'dd/MM/yyyy HH:mm') : '-'}"></td>
+                    <td th:text="${demande.etat.name() == 'ACCEPTEE' ? 'Acceptée' : 'Refusée'}"></td>
+                    <td th:text="${demande.motifRefus ?: '-'}"></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(demandes)}">
+                    <td colspan="7" class="text-center text-secondary py-5">Aucune demande trouvée.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+</body>
+</html>
