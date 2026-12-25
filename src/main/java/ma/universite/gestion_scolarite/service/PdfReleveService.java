@@ -53,7 +53,7 @@ public class PdfReleveService {
         }
         try (ByteArrayOutputStream sortie = new ByteArrayOutputStream()) {
             PdfRendererBuilder builder = new PdfRendererBuilder();
-            builder.withHtmlContent(construireHtml(demande, semestre, notes), null);
+            builder.withHtmlContent(DocumentOfficiel.habiller(construireHtml(demande, semestre, notes)), null);
             builder.toStream(sortie);
             builder.run();
             return sortie.toByteArray();
@@ -76,15 +76,19 @@ public class PdfReleveService {
                 <html><head><style>
                 body { font-family: serif; } table { width: 100%%; border-collapse: collapse; }
                 td, th { border: 1px solid black; padding: 6px; }
+                th { background-color: #e8eef8; }
+                h1 { text-align: center; font-size: 20px; border: 2px solid black; padding: 8px; }
                 </style></head><body>
                 <h1>Relevé de notes - %s</h1>
                 <p>Étudiant : %s %s<br/>N° Apogée : %s<br/>CIN : %s<br/>Référence : %s</p>
                 <table><tr><th>Module</th><th>Note / 20</th></tr>%s</table>
                 <p><b>Moyenne : %s / 20</b></p>
+                <p style="text-align: right;">Fait à Tétouan, le %s</p>
                 </body></html>
                 """.formatted(echapper(semestre), echapper(etudiant.getPrenom()), echapper(etudiant.getNom()),
                 echapper(etudiant.getNumeroApogee()), echapper(etudiant.getCin()),
-                echapper(demande.getReferenceSuivi()), lignes, moyenne);
+                echapper(demande.getReferenceSuivi()), lignes, moyenne,
+                java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")));
     }
 
     private String echapper(String valeur) {
