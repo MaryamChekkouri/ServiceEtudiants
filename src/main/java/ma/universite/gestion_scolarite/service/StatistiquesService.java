@@ -89,8 +89,8 @@ public class StatistiquesService {
         // ----- Évolution sur les NB_JOURS derniers jours (les jours sans demande valent 0) -----
         LocalDate debut = LocalDate.now().minusDays(NB_JOURS - 1L);
         Query q = em.createNativeQuery(
-                "SELECT DATE(d.date_soumission), COUNT(*) " + DEMANDES_DU_SERVICE + filtre
-                        + " AND d.date_soumission >= :debut GROUP BY DATE(d.date_soumission)");
+                "SELECT CAST(d.date_soumission AS DATE), COUNT(*) " + DEMANDES_DU_SERVICE + filtre
+                        + " AND d.date_soumission >= :debut GROUP BY CAST(d.date_soumission AS DATE)");
         q.setParameter("debut", debut.atStartOfDay());
         if (service != null) {
             q.setParameter("service", service);

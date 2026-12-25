@@ -133,39 +133,22 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // Affiche le document, l'état et le motif déduit dès que la référence est saisie.
-    async function analyserReference(bloc) {
-        delete bloc.dataset.etat;
-        const input = bloc.querySelector(".champ-reference");
-        const info = bloc.querySelector(".info-demande");
-        const reference = input.value.trim().toUpperCase();
-
-        bloc.dataset.valide = "";
-        info.replaceChildren();
-        input.classList.remove("is-valid", "is-invalid");
-        const champPreuve = bloc.querySelector(".champ-preuve");
-
-        if (!reference) {
-            return;
-        }
-
-        if (
-            !email.value.trim() ||
-            !apogee.value.trim() ||
-            !cin.value.trim()
-        ) {
-
-            info.appendChild(
-                creerElement(
-                    "span",
-                    "small text-secondary",
-                    "Renseignez votre email, Apogée et CIN " +
-                    "avant de vérifier la référence."
-                )
-            );
-
-            return;
-        }
-
+    function verifierDoublons() {
+        const vues = new Map();
+        let ok = true;
+        listeBlocs.querySelectorAll(".champ-reference").forEach((champ, i) => {
+            const cle = champ.value.trim().toUpperCase();
+            const erreur = champ.nextElementSibling;
+            const message = cle && vues.has(cle)
+                ? "Référence déjà utilisée dans la demande " + vues.get(cle) + ". Choisissez une autre demande." : "";
+            champ.setCustomValidity(message);
+            erreur.textContent = message;
+            erreur.hidden = !message;
+            if (message) ok = false;
+            else if (cle) vues.set(cle, i + 1);
+        });
+        return ok;
+    }
         function actualiserReferences() {
 
             if (
@@ -196,15 +179,36 @@ document.addEventListener("DOMContentLoaded", () => {
             champ.addEventListener("change", actualiserReferences);
 
         });
+    async function analyserReference(bloc) {
+        delete bloc.dataset.etat;
+        const input = bloc.querySelector(".champ-reference");
+        const info = bloc.querySelector(".info-demande");
+        const reference = input.value.trim().toUpperCase();
 
-        // Seuls les blocs placés avant celui-ci comptent : le premier reste valide.
-        const tous = [...listeBlocs.querySelectorAll(".champ-reference")];
-        const doublon = tous.slice(0, tous.indexOf(input))
-            .some(autre => autre.value.trim().toUpperCase() === reference);
+        bloc.dataset.valide = "";
+        info.replaceChildren();
+        input.classList.remove("is-valid", "is-invalid");
+        const champPreuve = bloc.querySelector(".champ-preuve");
 
-        if (doublon) {
-            input.classList.add("is-invalid");
-            info.appendChild(creerElement("span", "small text-danger", "Cette référence est déjà indiquée plus haut."));
+        if (!reference) {
+            return;
+        }
+
+        if (
+            !email.value.trim() ||
+            !apogee.value.trim() ||
+            !cin.value.trim()
+        ) {
+
+            info.appendChild(
+                creerElement(
+                    "span",
+                    "small text-secondary",
+                    "Renseignez votre email, Apogée et CIN " +
+                    "avant de vérifier la référence."
+                )
+            );
+
             return;
         }
 
@@ -271,7 +275,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 input.classList.add("is-valid");
                 info.appendChild(creerElement("span", "small", "Motif : " + etat.motif));
                 bloc.dataset.valide = "oui";
-                // La pièce jointe n'est proposée que pour contester un refus.
+
 
             } else {
                 input.classList.add("is-invalid");
@@ -299,6 +303,7 @@ document.addEventListener("DOMContentLoaded", () => {
             retirer.type = "button";
             retirer.addEventListener("click", () => {
                 bloc.remove();
+                verifierDoublons();
                 renumeroter();
             });
             entete.appendChild(retirer);
@@ -318,6 +323,7 @@ document.addEventListener("DOMContentLoaded", () => {
         let timerReference;
 
         ref.addEventListener("input", () => {
+            verifierDoublons();
 
             clearTimeout(timerReference);
 
@@ -347,8 +353,6 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         });
 
-
-
         const info = creerElement("div", "info-demande d-flex flex-wrap align-items-center mt-2");
         info.setAttribute("aria-live", "polite");
 
@@ -361,7 +365,7 @@ document.addEventListener("DOMContentLoaded", () => {
         message.placeholder = "Votre message pour cette demande (10 caractères minimum)";
         message.setAttribute("aria-label", "Message pour cette demande");
 
-        // Preuve (facultative), visible seulement si la demande est refusée
+
 
 
         const zonePreuve = creerElement("div", "zone-preuve mt-3");
@@ -396,7 +400,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
         zonePreuve.append(labelPreuve, preuve, aide);
 
-        bloc.append(entete, ref, info, message, zonePreuve);
+        const erreur = creerElement("div", "small text-danger mt-1");
+        erreur.setAttribute("role", "alert");
+        erreur.hidden = true;
+        bloc.append(entete, ref, erreur, info, message, zonePreuve);
         listeBlocs.appendChild(bloc);
         renumeroter();
         return ref;
@@ -437,7 +444,7 @@ document.addEventListener("DOMContentLoaded", () => {
         event.preventDefault();
         resultat.hidden = true;
 
-        if (!form.checkValidity()) {
+        if (!verifierDoublons() || !form.checkValidity()) {
             form.reportValidity();
             return;
         }
@@ -468,6 +475,11 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
 
+        if (!verifierDoublons() || blocs.length !== listeBlocs.children.length || blocs.some(b => !b.isConnected)) {
+            bouton.disabled = false;
+            form.reportValidity();
+            return;
+        }
         const corps = Object.assign(identite(), {
             demandes: blocs.map(bloc => ({
                 reference: bloc.querySelector(".champ-reference").value.trim(),
@@ -478,8 +490,6 @@ document.addEventListener("DOMContentLoaded", () => {
         // Envoi multipart : le JSON + une preuve éventuelle par bloc (preuve0, preuve1...).
         const envoi = new FormData();
         envoi.append("reclamation", new Blob([JSON.stringify(corps)], { type: "application/json" }));
-
-
 
         for (let i = 0; i < blocs.length; i++) {
 

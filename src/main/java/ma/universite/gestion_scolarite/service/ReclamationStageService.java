@@ -17,6 +17,7 @@ import org.springframework.mail.MailException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class ReclamationStageService {
@@ -27,15 +28,31 @@ public class ReclamationStageService {
     private final NotificationRepository notificationRepository;
     private final AdministrateurRepository administrateurRepository;
     private final EmailEtudiantService emailEtudiantService;
+    private final PieceJointeReponseService pieceReponseService;
+    private final EmailReclamationAvecPieceService emailPieceService;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public ReclamationStageService(ReclamationRepository reclamationRepository,
                                    NotificationRepository notificationRepository,
                                    AdministrateurRepository administrateurRepository,
-                                   EmailEtudiantService emailEtudiantService) {
+                                   EmailEtudiantService emailEtudiantService,
+            PieceJointeReponseService pieceReponseService,
+            EmailReclamationAvecPieceService emailPieceService) {
         this.reclamationRepository = reclamationRepository;
         this.notificationRepository = notificationRepository;
         this.administrateurRepository = administrateurRepository;
         this.emailEtudiantService = emailEtudiantService;
+        this.pieceReponseService = pieceReponseService;
+        this.emailPieceService = emailPieceService;
+    }
+
+    // Compatibilité avec les tests unitaires existants (sans composant de pièces jointes).
+    public ReclamationStageService(ReclamationRepository reclamationRepository,
+            NotificationRepository notificationRepository,
+            AdministrateurRepository administrateurRepository,
+            EmailEtudiantService emailEtudiantService) {
+        this(reclamationRepository, notificationRepository, administrateurRepository,
+                emailEtudiantService, null, null);
     }
 
     @Transactional(readOnly = true)
@@ -59,12 +76,21 @@ public class ReclamationStageService {
 
     @Transactional
     public boolean repondre(Long id, String reponse, String identifiantAdmin) {
+        return repondre(id, reponse, identifiantAdmin, null);
+    }
+
+    @Transactional
+    public boolean repondre(Long id, String reponse, String identifiantAdmin, MultipartFile pieceReponse) {
         if (reponse == null || reponse.isBlank()) {
             throw new IllegalArgumentException("La réponse est obligatoire.");
         }
         Reclamation reclamation = chercher(id);
         if (reclamation.getStatut() == StatutReclamation.TRAITEE) {
             throw new IllegalStateException("Cette réclamation a déjà été traitée.");
+        }
+        if (pieceReponse != null && !pieceReponse.isEmpty()) {
+            if (pieceReponseService == null) throw new IllegalStateException("Service de pièces jointes non configuré.");
+            pieceReponseService.enregistrer(reclamation, pieceReponse);
         }
         reclamation.setReponse(reponse.trim());
         reclamation.setDateReponse(LocalDateTime.now());
@@ -100,10 +126,18 @@ public class ReclamationStageService {
     private boolean envoyer(Notification notification) {
         notification.setTentativesEnvoi(notification.getTentativesEnvoi() + 1);
         try {
-            emailEtudiantService.envoyerMessage(
-                    notification.getDestinataire(),
-                    notification.getObjet(),
-                    notification.getContenu());
+            var reclamation = notification.getReclamation();
+            if (reclamation != null && reclamation.getPieceReponseFichier() != null) {
+                if (pieceReponseService == null) throw new IllegalStateException("Service de pièces jointes non configuré.");
+                var chemin = pieceReponseService.cheminPourEmail(reclamation);
+                if (emailPieceService == null) throw new IllegalStateException("Envoi de pièce jointe non configuré.");
+                emailPieceService.envoyerMessageAvecPiece(
+                        notification.getDestinataire(), notification.getObjet(),
+                        notification.getContenu(), chemin, reclamation.getPieceReponseNom());
+            } else {
+                emailEtudiantService.envoyerMessage(
+                        notification.getDestinataire(), notification.getObjet(), notification.getContenu());
+            }
             notification.setStatutEnvoi(StatutEnvoi.ENVOYE);
             notification.setDateEnvoi(LocalDateTime.now());
             notification.setErreur(null);

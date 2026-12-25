@@ -21,27 +21,29 @@
             </p>
             <p th:text="${'Motif : ' + (reclamation.motif == 'RETARD' ? 'Retard' : 'Refus')}"></p>
             <div class="border rounded p-3" th:text="${reclamation.message}"></div>
-
-            <!-- Preuve jointe par l'étudiant -->
             <p class="mt-3 mb-0" th:if="${reclamation.preuveNom != null}">
-                Pièce jointe :
-                <a th:href="@{/gestionnaire/attestations/reclamations/{id}/preuve(id=${reclamation.id})}"
-                   target="_blank" rel="noopener" th:text="${reclamation.preuveNom}">preuve.pdf</a>
+              Preuve de l'étudiant : <a th:href="@{/gestionnaire/attestations/reclamations/{id}/preuve(id=${reclamation.id})}"
+                target="_blank" rel="noopener" th:text="${reclamation.preuveNom}">preuve.pdf</a>
             </p>
         </div>
     </div>
 
     <form th:if="${reclamation.statut.name() != 'TRAITEE'}"
           th:action="@{/gestionnaire/attestations/reclamations/{id}/repondre(id=${reclamation.id})}"
-          method="post">
+          method="post" enctype="multipart/form-data">
         <label for="reponse" class="form-label fw-semibold">Votre réponse *</label>
         <textarea id="reponse" name="reponse" class="form-control mb-3" rows="5" required></textarea>
+        <label for="pieceReponse" class="form-label">Document dans la réponse (facultatif)</label>
+        <input type="file" name="pieceReponse" id="pieceReponse" class="form-control mb-2" accept=".pdf,.jpg,.jpeg,.png">
+        <p class="form-text">PDF, JPG ou PNG — 5 Mo maximum. Le fichier sera joint à l'email.</p>
         <button type="submit" class="btn btn-primary">Envoyer la réponse</button>
     </form>
 
     <div th:if="${reclamation.statut.name() == 'TRAITEE'}">
         <p class="fw-semibold">Réponse :</p>
         <div class="border rounded p-3 bg-white" th:text="${reclamation.reponse}"></div>
+        <p class="mt-2" th:if="${reclamation.pieceReponseNom != null}"
+           th:text="${'Document joint à la réponse : ' + reclamation.pieceReponseNom}"></p>
 
         <form th:if="${emailEnEchec}"
               th:action="@{/gestionnaire/attestations/reclamations/{id}/renvoyer-email(id=${reclamation.id})}"

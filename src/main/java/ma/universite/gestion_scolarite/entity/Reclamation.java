@@ -32,15 +32,21 @@ public class Reclamation {
     @Column(name = "date_reponse")
     private LocalDateTime dateReponse;
 
-    // Preuve jointe par l'étudiant (facultative, surtout pour contester un refus).
+    // Preuve envoyée par l'étudiant (déjà présente dans le schéma de main).
     @Column(name = "preuve_nom", length = 255)
     private String preuveNom;
-
     @Column(name = "preuve_fichier", length = 100)
     private String preuveFichier;
-
     @Column(name = "preuve_type", length = 50)
     private String preuveType;
+
+    // Pièce facultative jointe à la réponse du gestionnaire.
+    @Column(name = "reponse_piece_nom", length = 255)
+    private String pieceReponseNom;
+    @Column(name = "reponse_piece_fichier", length = 100)
+    private String pieceReponseFichier;
+    @Column(name = "reponse_piece_type", length = 50)
+    private String pieceReponseType;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "id_demande", nullable = false)
@@ -71,10 +77,13 @@ public class Reclamation {
     public String getPreuveNom() { return preuveNom; }
     public String getPreuveFichier() { return preuveFichier; }
     public String getPreuveType() { return preuveType; }
-
     public void setPreuve(String nom, String fichier, String type) {
-        this.preuveNom = nom;
-        this.preuveFichier = fichier;
-        this.preuveType = type;
+        this.preuveNom = nom; this.preuveFichier = fichier; this.preuveType = type;
+    }
+    public String getPieceReponseNom() { return pieceReponseNom; }
+    public String getPieceReponseFichier() { return pieceReponseFichier; }
+    public String getPieceReponseType() { return pieceReponseType; }
+    public void setPieceReponse(String nom, String fichier, String type) {
+        this.pieceReponseNom = nom; this.pieceReponseFichier = fichier; this.pieceReponseType = type;
     }
 }

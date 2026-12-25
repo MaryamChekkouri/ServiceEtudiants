@@ -56,23 +56,12 @@ public class SecurityConfig {
                                 "/demandes/**", "/reclamations/**").permitAll()
                         .requestMatchers("/login", "/error", "/css/**", "/js/**",
                                 "/images/**", "/favicon.ico").permitAll()
-                        // API de l'espace étudiant (sans compte).
-
-                        .requestMatchers(
-                                HttpMethod.POST,
-                                "/api/etudiant/demandes",
-                                "/api/etudiant/identite/verifier",
-                                "/api/etudiant/suivi/rechercher",
-                                "/api/etudiant/suivi/demander-code",
-                                "/api/etudiant/suivi/verifier-code",
-                                "/api/etudiant/reclamations"
-                        ).permitAll()
-
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                "/api/etudiant/suivi/mes-demandes"
-                        ).permitAll()
-
+                        // Les formulaires publics; la consultation vérifie l'identité côté serveur.
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/etudiant/demandes", "/api/etudiant/identite/verifier",
+                                "/api/etudiant/suivi/rechercher", "/api/etudiant/reclamations").permitAll()
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/etudiant/suivi/session", "/api/etudiant/suivi/mes-demandes").permitAll()
                         // Administration generale
                         .requestMatchers("/admin/**").hasRole("ADMIN_GENERAL")
                         // Un gestionnaire n'accede qu'a l'espace de son service
@@ -80,7 +69,6 @@ public class SecurityConfig {
                         .requestMatchers("/gestionnaire/releves/**").hasAuthority("SERVICE_RELEVES")
                         .requestMatchers("/gestionnaire/stages/**").hasAuthority("SERVICE_STAGES")
                         .requestMatchers("/gestionnaire/**").hasRole("ADMIN_SERVICE")
-
                         .anyRequest().authenticated())
                 .formLogin(form -> form
                         .loginPage("/login")

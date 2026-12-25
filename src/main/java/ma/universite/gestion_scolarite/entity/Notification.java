@@ -65,4 +65,5 @@ public class Notification {
     public void setTentativesEnvoi(int tentativesEnvoi) { this.tentativesEnvoi = tentativesEnvoi; }
     public void setErreur(String erreur) { this.erreur = erreur; }
     public void setDateEnvoi(LocalDateTime dateEnvoi) { this.dateEnvoi = dateEnvoi; }
+    public Reclamation getReclamation() { return reclamation; }
 }
