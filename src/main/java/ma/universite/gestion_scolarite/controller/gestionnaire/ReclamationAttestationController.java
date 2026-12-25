@@ -1,6 +1,7 @@
 package ma.universite.gestion_scolarite.controller.gestionnaire;
 
 import java.security.Principal;
+import org.springframework.web.multipart.MultipartFile;
 import ma.universite.gestion_scolarite.service.ReclamationAttestationService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -34,9 +35,10 @@ public class ReclamationAttestationController {
 
     @PostMapping("/{id}/repondre")
     public String repondre(@PathVariable Long id, @RequestParam String reponse,
+                           @RequestParam(name = "pieceReponse", required = false) MultipartFile pieceReponse,
                            Principal principal, RedirectAttributes attributes) {
         try {
-            if (reclamationService.repondre(id, reponse, principal.getName())) {
+            if (reclamationService.repondre(id, reponse, principal.getName(), pieceReponse)) {
                 attributes.addFlashAttribute("succes", "Réponse envoyée à l'étudiant.");
             } else {
                 attributes.addFlashAttribute("erreur",
