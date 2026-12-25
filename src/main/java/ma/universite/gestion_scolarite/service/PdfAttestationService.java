@@ -29,7 +29,7 @@ public class PdfAttestationService {
 
             PdfRendererBuilder builder = new PdfRendererBuilder();
 
-            builder.withHtmlContent(html, null);
+            builder.withHtmlContent(DocumentOfficiel.habiller(html), null);
             builder.toStream(output);
             builder.run();
 

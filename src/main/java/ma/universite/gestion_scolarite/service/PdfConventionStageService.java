@@ -67,7 +67,7 @@ public class PdfConventionStageService {
             Files.createDirectories(fichier.getParent());
             try (ByteArrayOutputStream sortie = new ByteArrayOutputStream()) {
                 PdfRendererBuilder builder = new PdfRendererBuilder();
-                builder.withHtmlContent(html, null);
+                builder.withHtmlContent(DocumentOfficiel.habiller(html), null);
                 builder.toStream(sortie);
                 builder.run();
                 Files.write(fichier, sortie.toByteArray());
