@@ -15,6 +15,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mail.MailSendException;
 import org.springframework.web.server.ResponseStatusException;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -78,6 +79,41 @@ class StageServiceTests {
 
         assertThrows(ResponseStatusException.class, () -> stageService.trouverDetail(42L));
         verify(informationRepository, never()).findByDemande_Id(any());
+    }
+
+    @Test
+    void telechargerConventionGenereUnApercuQuandLaDemandeEstEnAttente() {
+        byte[] pdf = "%PDF".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        when(demandeRepository.findByIdAndTypeDocument_Service_Nom(42L, "Convention de stage"))
+                .thenReturn(Optional.of(demande));
+        when(pdfConventionService.construireApercu(demande)).thenReturn(pdf);
+
+        assertArrayEquals(pdf, stageService.telechargerConvention(42L));
+        verify(pdfConventionService).construireApercu(demande);
+        verify(pdfConventionService, never()).telechargerPdf(any());
+    }
+
+    @Test
+    void telechargerConventionRetourneLePdfPourUneDemandeAcceptee() {
+        byte[] pdf = "%PDF".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        demande.setEtat(EtatDemande.ACCEPTEE);
+        when(demandeRepository.findByIdAndTypeDocument_Service_Nom(42L, "Convention de stage"))
+                .thenReturn(Optional.of(demande));
+        when(pdfConventionService.telechargerPdf(demande)).thenReturn(pdf);
+
+        assertArrayEquals(pdf, stageService.telechargerConvention(42L));
+        verify(pdfConventionService).telechargerPdf(demande);
+    }
+
+    @Test
+    void telechargerConventionEstImpossiblePourUneDemandeRefusee() {
+        demande.setEtat(EtatDemande.REFUSEE);
+        when(demandeRepository.findByIdAndTypeDocument_Service_Nom(42L, "Convention de stage"))
+                .thenReturn(Optional.of(demande));
+
+        assertThrows(ResponseStatusException.class, () -> stageService.telechargerConvention(42L));
+        verify(pdfConventionService, never()).construireApercu(any());
+        verify(pdfConventionService, never()).telechargerPdf(any());
     }
 
     @Test

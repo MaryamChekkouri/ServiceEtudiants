@@ -50,6 +50,7 @@ public class ReleveController {
         model.addAttribute("demandes", releveService.listerDemandes(filtre));
         model.addAttribute("titre", "Relevés de notes");
         model.addAttribute("base", "/gestionnaire/releves");
+        model.addAttribute("afficherDocument", false);
         return "gestionnaire/a-traiter";
     }
 

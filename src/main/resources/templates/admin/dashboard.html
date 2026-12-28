@@ -10,7 +10,7 @@
         <p class="text-secondary mb-0">Vue d'ensemble des trois services.</p>
     </div>
 
-    <th:block th:replace="~{fragments/dashboard :: stats(${stats}, 'Demandes par service')}"></th:block>
+    <th:block th:replace="~{fragments/dashboard :: stats(${stats}, 'Demandes par service', true)}"></th:block>
 </main>
 
 <th:block th:replace="~{fragments/dashboard :: scripts(${stats})}"></th:block>

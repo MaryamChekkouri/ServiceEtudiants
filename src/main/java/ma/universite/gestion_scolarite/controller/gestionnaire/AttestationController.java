@@ -40,6 +40,7 @@ public class AttestationController {
         model.addAttribute("demandes", attestationService.listerDemandes(filtre));
         model.addAttribute("titre", "Attestations");
         model.addAttribute("base", "/gestionnaire/attestations");
+        model.addAttribute("afficherDocument", true);
         return "gestionnaire/a-traiter";
     }
 

@@ -93,6 +93,19 @@ public class StageService {
         return DemandeDetailDto.depuis(demande, informations, piecesJointes);
     }
 
+    @Transactional(readOnly = true)
+    public byte[] telechargerConvention(Long id) {
+        Demande demande = trouverDemande(id);
+        if (demande.getEtat() == EtatDemande.EN_ATTENTE) {
+            return pdfConventionService.construireApercu(demande);
+        }
+        if (demande.getEtat() == EtatDemande.REFUSEE) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "La convention n'est pas disponible pour une demande refusée.");
+        }
+        return pdfConventionService.telechargerPdf(demande);
+    }
+
     @Transactional
     public void accepterDemande(Long id) {
         Demande demande = trouverDemande(id);
