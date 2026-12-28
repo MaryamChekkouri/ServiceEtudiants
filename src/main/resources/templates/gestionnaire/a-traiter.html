@@ -10,7 +10,7 @@
         <p class="text-secondary mb-0" th:text="${titre}">Service</p>
     </div>
 
-    <th:block th:replace="~{fragments/dashboard :: aTraiter(${demandes}, ${base})}"></th:block>
+    <th:block th:replace="~{fragments/dashboard :: aTraiter(${demandes}, ${base}, ${afficherDocument})}"></th:block>
 </main>
 </body>
 </html>

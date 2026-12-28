@@ -3,6 +3,7 @@ package ma.universite.gestion_scolarite.service;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.text.Normalizer;
 import java.time.LocalDate;
@@ -16,7 +17,9 @@ import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 import ma.universite.gestion_scolarite.entity.Demande;
 import ma.universite.gestion_scolarite.entity.InformationSupplementaire;
 import ma.universite.gestion_scolarite.repository.InformationSupplementaireRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class PdfConventionStageService {
@@ -30,6 +33,24 @@ public class PdfConventionStageService {
     }
 
     public String genererPdf(Demande demande) {
+        byte[] pdf = construirePdf(demande, false);
+        Path fichier = cheminFichier(demande.getId());
+
+        try {
+            Files.createDirectories(fichier.getParent());
+            Files.write(fichier, pdf);
+        } catch (IOException e) {
+            throw new IllegalStateException("Impossible de générer la convention de stage.", e);
+        }
+
+        return fichier.toAbsolutePath().normalize().toString().replace("\\", "/");
+    }
+
+    public byte[] construireApercu(Demande demande) {
+        return construirePdf(demande, true);
+    }
+
+    private byte[] construirePdf(Demande demande, boolean apercu) {
         Map<String, String> informations = informationRepository
                 .findByDemande_Id(demande.getId())
                 .stream()
@@ -47,36 +68,65 @@ public class PdfConventionStageService {
         String sujet = trouver(informations, nom ->
                 nom.equals("sujet") || nom.contains("sujetdustage"));
 
-        if (entreprise == null || debut == null || fin == null || sujet == null) {
+        if (!apercu && (entreprise == null || debut == null || fin == null || sujet == null)) {
             throw new IllegalStateException(
                     "Les informations de l'entreprise, les dates et le sujet du stage sont obligatoires.");
         }
 
-        LocalDate dateDebut = parserDate(debut, "date de début");
-        LocalDate dateFin = parserDate(fin, "date de fin");
-        if (dateFin.isBefore(dateDebut)) {
-            throw new IllegalArgumentException(
-                    "La date de fin du stage doit être postérieure à sa date de début.");
+        String entrepriseDocument = apercu
+                ? valeurApercu(entreprise)
+                : entreprise;
+        String debutDocument = formaterDate(debut, "date de début", apercu);
+        String finDocument = formaterDate(fin, "date de fin", apercu);
+        String sujetDocument = apercu
+                ? valeurApercu(sujet)
+                : sujet;
+
+        if (!apercu) {
+            LocalDate dateDebut = parserDate(debut, "date de début");
+            LocalDate dateFin = parserDate(fin, "date de fin");
+            if (dateFin.isBefore(dateDebut)) {
+                throw new IllegalArgumentException(
+                        "La date de fin du stage doit être postérieure à sa date de début.");
+            }
         }
 
-        String html = construireHtml(demande, entreprise, dateDebut, dateFin, sujet);
-        Path fichier = Path.of("uploads", "conventions",
-                "convention-stage-" + demande.getId() + ".pdf");
-
-        try {
-            Files.createDirectories(fichier.getParent());
-            try (ByteArrayOutputStream sortie = new ByteArrayOutputStream()) {
-                PdfRendererBuilder builder = new PdfRendererBuilder();
-                builder.withHtmlContent(DocumentOfficiel.habiller(html), null);
-                builder.toStream(sortie);
-                builder.run();
-                Files.write(fichier, sortie.toByteArray());
-            }
+        String html = construireHtml(
+                demande, entrepriseDocument, debutDocument, finDocument, sujetDocument, apercu);
+        try (ByteArrayOutputStream sortie = new ByteArrayOutputStream()) {
+            PdfRendererBuilder builder = new PdfRendererBuilder();
+            builder.withHtmlContent(DocumentOfficiel.habiller(html), null);
+            builder.toStream(sortie);
+            builder.run();
+            return sortie.toByteArray();
         } catch (IOException e) {
             throw new IllegalStateException("Impossible de générer la convention de stage.", e);
         }
+    }
 
-        return fichier.toAbsolutePath().normalize().toString().replace("\\", "/");
+    public byte[] telechargerPdf(Demande demande) {
+        Path fichier = cheminFichier(demande.getId());
+        String cheminEnregistre = demande.getCheminPdf();
+        if (cheminEnregistre == null
+                || !Path.of(cheminEnregistre).toAbsolutePath().normalize().equals(fichier)
+                || !Files.isRegularFile(fichier, LinkOption.NOFOLLOW_LINKS)
+                || !Files.isReadable(fichier)) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Convention de stage non disponible.");
+        }
+
+        try {
+            return Files.readAllBytes(fichier);
+        } catch (IOException e) {
+            throw new IllegalStateException("Impossible de lire la convention de stage.", e);
+        }
+    }
+
+    private Path cheminFichier(Long idDemande) {
+        return Path.of("uploads", "conventions",
+                "convention-stage-" + idDemande + ".pdf")
+                .toAbsolutePath()
+                .normalize();
     }
 
     private String trouver(Map<String, String> informations, Predicate<String> correspondance) {
@@ -110,7 +160,13 @@ public class PdfConventionStageService {
     }
 
     private String construireHtml(Demande demande, String entreprise,
-                                  LocalDate debut, LocalDate fin, String sujet) {
+                                  String debut, String fin, String sujet, boolean apercu) {
+        String avertissement = apercu
+                ? "<p class=\"apercu\">APERÇU — NON VALABLE AVANT ACCEPTATION</p>"
+                : "";
+        String dateDocument = demande.getDateDecision() == null
+                ? (apercu ? LocalDate.now().format(FORMAT_DATE) : "")
+                : demande.getDateDecision().format(FORMAT_DATE);
         return """
                 <!DOCTYPE html>
                 <html><head><meta charset="UTF-8"/>
@@ -118,9 +174,11 @@ public class PdfConventionStageService {
                     body { font-family: Arial, sans-serif; margin: 55px; color: #222; }
                     h1 { text-align: center; margin: 45px 0; font-size: 22px; }
                     p { font-size: 15px; line-height: 1.8; text-align: justify; }
+                    .apercu { text-align: center; color: #9a3412; font-weight: bold; }
                     .reference { margin-top: 40px; font-size: 12px; }
                     .signature { margin-top: 90px; text-align: right; }
                 </style></head><body>
+                %s
                 <h1>CONVENTION DE STAGE</h1>
                 <p>Le service de scolarité atteste que l'étudiant(e) %s %s,
                 numéro Apogée %s, est autorisé(e) à effectuer un stage au sein de
@@ -131,15 +189,34 @@ public class PdfConventionStageService {
                 Le service de scolarité</div>
                 </body></html>
                 """.formatted(
+                avertissement,
                 echapper(demande.getEtudiant().getPrenom()),
                 echapper(demande.getEtudiant().getNom()),
                 echapper(demande.getEtudiant().getNumeroApogee()),
                 echapper(entreprise),
-                debut.format(FORMAT_DATE),
-                fin.format(FORMAT_DATE),
+                echapper(debut),
+                echapper(fin),
                 echapper(sujet),
                 echapper(demande.getReferenceSuivi()),
-                demande.getDateDecision() == null ? "" : demande.getDateDecision().format(FORMAT_DATE));
+                dateDocument);
+    }
+
+    private String formaterDate(String valeur, String libelle, boolean apercu) {
+        if (apercu) {
+            if (valeur == null || valeur.isBlank()) {
+                return "À renseigner";
+            }
+            try {
+                return parserDate(valeur, libelle).format(FORMAT_DATE);
+            } catch (IllegalArgumentException e) {
+                return valeur.trim();
+            }
+        }
+        return parserDate(valeur, libelle).format(FORMAT_DATE);
+    }
+
+    private String valeurApercu(String valeur) {
+        return valeur == null || valeur.isBlank() ? "À renseigner" : valeur.trim();
     }
 
     private String echapper(String texte) {

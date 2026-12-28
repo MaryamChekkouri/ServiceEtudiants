@@ -12,14 +12,18 @@ Application web destinée à centraliser les demandes et les services de scolari
 - Gestion des attestations.
 - Gestion des stages.
 
-## Réinitialiser le mot de passe administrateur
+## Réinitialiser le mot de passe d'un compte
 
-Si le mot de passe administrateur est perdu, définissez temporairement `ADMIN_PASSWORD` avec un
-nouveau mot de passe et `ADMIN_RESET_PASSWORD=true` dans les variables d'environnement de lancement.
-`ADMIN_IDENTIFIANT` doit correspondre à l'identifiant du compte administrateur général. Démarrez
-l'application une fois, puis remettez immédiatement `ADMIN_RESET_PASSWORD=false` et redémarrez-la.
-Le nouveau mot de passe est enregistré sous forme hachée ; les autres comptes et données ne sont pas
-modifiés. N'ajoutez pas le nouveau mot de passe à Git.
+Les mots de passe du dump sont stockés sous forme de hashes et ne peuvent pas être retrouvés en
+clair. Pour en définir un nouveau, configurez temporairement `ADMIN_PASSWORD` et
+`ADMIN_RESET_PASSWORD=true` dans `.env` (ou dans les variables d'environnement), puis définissez
+`ADMIN_IDENTIFIANT` sur le compte concerné. Dans le dump fourni, les identifiants sont
+`admin_general`, `gest_attestations`, `gest_releves` et `gest_stages`. Démarrez l'application une
+fois, puis remettez immédiatement `ADMIN_RESET_PASSWORD=false`, retirez le mot de passe temporaire
+et redémarrez-la. Répétez l'opération pour chaque compte à réinitialiser. Le hash est remplacé sans
+modifier les autres comptes ni leurs rôles. Dans le dump fourni, `gest_desactive` est désactivé ;
+son compte doit être réactivé séparément avant connexion. Ne commitez jamais `.env` ni le nouveau
+mot de passe.
 
 ## Gestion des conventions de stage
 

@@ -43,25 +43,28 @@ function afficherGraphiques(d) {
         }
     });
 
-    new Chart(document.getElementById('graphGroupes'), {
-        type: 'bar',
-        data: {
-            labels: d.groupesLabels,
-            datasets: [
-                { label: 'En attente', data: d.groupesEnAttente, backgroundColor: COULEUR.attente },
-                { label: 'Acceptées', data: d.groupesAcceptees, backgroundColor: COULEUR.ok },
-                { label: 'Refusées', data: d.groupesRefusees, backgroundColor: COULEUR.ko }
-            ]
-        },
-        options: {
-            maintainAspectRatio: false,
-            plugins: { legend: { position: 'bottom' } },
-            scales: {
-                x: { stacked: true, grid: { display: false } },
-                y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }
+    const graphGroupes = document.getElementById('graphGroupes');
+    if (graphGroupes) {
+        new Chart(graphGroupes, {
+            type: 'bar',
+            data: {
+                labels: d.groupesLabels,
+                datasets: [
+                    { label: 'En attente', data: d.groupesEnAttente, backgroundColor: COULEUR.attente },
+                    { label: 'Acceptées', data: d.groupesAcceptees, backgroundColor: COULEUR.ok },
+                    { label: 'Refusées', data: d.groupesRefusees, backgroundColor: COULEUR.ko }
+                ]
+            },
+            options: {
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom' } },
+                scales: {
+                    x: { stacked: true, grid: { display: false } },
+                    y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }
+                }
             }
-        }
-    });
+        });
+    }
 
     // ---------- Réclamations ----------
     new Chart(document.getElementById('graphRecStatut'), {
@@ -103,26 +106,29 @@ function afficherGraphiques(d) {
         }
     });
 
-    new Chart(document.getElementById('graphRecGroupes'), {
-        type: 'bar',
-        data: {
-            labels: d.groupesLabels,
-            datasets: [{
-                label: 'Réclamations',
-                data: d.groupesReclamations,
-                backgroundColor: '#6c5ce7',
-                borderRadius: 6,
-                maxBarThickness: 40
-            }]
-        },
-        options: {
-            indexAxis: 'y',
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: {
-                x: { beginAtZero: true, ticks: { precision: 0 } },
-                y: { grid: { display: false } }
+    const graphRecGroupes = document.getElementById('graphRecGroupes');
+    if (graphRecGroupes) {
+        new Chart(graphRecGroupes, {
+            type: 'bar',
+            data: {
+                labels: d.groupesLabels,
+                datasets: [{
+                    label: 'Réclamations',
+                    data: d.groupesReclamations,
+                    backgroundColor: '#6c5ce7',
+                    borderRadius: 6,
+                    maxBarThickness: 40
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { beginAtZero: true, ticks: { precision: 0 } },
+                    y: { grid: { display: false } }
+                }
             }
-        }
-    });
+        });
+    }
 }

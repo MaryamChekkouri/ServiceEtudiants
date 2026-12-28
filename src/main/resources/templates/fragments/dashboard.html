@@ -3,7 +3,7 @@
 <body>
 
 <!-- Cartes + graphiques -->
-<section th:fragment="stats(stats, titreGroupes)">
+<section th:fragment="stats(stats, titreGroupes, afficherRepartitionDocuments)">
     <div class="row g-3 mb-4">
         <div class="col-6 col-lg">
             <div class="kpi kpi-bleu">
@@ -67,7 +67,7 @@
         </div>
     </div>
 
-    <div class="card border-0 shadow-sm mb-4">
+    <div class="card border-0 shadow-sm mb-4" th:if="${afficherRepartitionDocuments}">
         <div class="card-body">
             <h2 class="h6 fw-semibold mb-3" th:text="${titreGroupes}">Demandes par service</h2>
             <div class="graphe"><canvas id="graphGroupes"></canvas></div>
@@ -77,7 +77,7 @@
     <!-- Réclamations -->
     <h2 class="h5 fw-bold mt-2 mb-3">Réclamations</h2>
     <div class="row g-3 mb-4">
-        <div class="col-lg-4">
+        <div th:class="${afficherRepartitionDocuments ? 'col-lg-4' : 'col-lg-6'}">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body">
                     <h3 class="h6 fw-semibold mb-3">Par statut</h3>
@@ -85,7 +85,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-lg-4">
+        <div th:class="${afficherRepartitionDocuments ? 'col-lg-4' : 'col-lg-6'}">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body">
                     <h3 class="h6 fw-semibold mb-3">Par motif</h3>
@@ -93,7 +93,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-lg-4">
+        <div class="col-lg-4" th:if="${afficherRepartitionDocuments}">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body">
                     <h3 class="h6 fw-semibold mb-3"
@@ -106,7 +106,7 @@
 </section>
 
 <!-- Demandes en attente (les traitées sont dans l'historique) -->
-<section th:fragment="aTraiter(demandes, base)" class="card border-0 shadow-sm mb-4">
+<section th:fragment="aTraiter(demandes, base, afficherDocument)" class="card border-0 shadow-sm mb-4">
     <div class="card-body pb-0 d-flex justify-content-between align-items-center">
         <h2 class="h6 fw-semibold m-0">En attente de décision</h2>
         <span class="badge text-bg-warning" th:text="${#lists.size(demandes)}">0</span>
@@ -114,7 +114,11 @@
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0 mt-2">
             <thead class="table-light">
-            <tr><th>Étudiant</th><th>Apogée</th><th>Document</th><th>Reçue le</th><th class="text-end"></th></tr>
+            <tr>
+                <th>Étudiant</th><th>Apogée</th>
+                <th th:if="${afficherDocument}">Document</th>
+                <th>Reçue le</th><th class="text-end"></th>
+            </tr>
             </thead>
             <tbody>
             <tr th:each="d : ${demandes}">
@@ -123,14 +127,15 @@
                     <small class="text-secondary" th:text="${d.email}">email</small>
                 </td>
                 <td th:text="${d.numeroApogee}">40000001</td>
-                <td th:text="${d.typeDocument}">Document</td>
+                <td th:if="${afficherDocument}" th:text="${d.typeDocument}">Document</td>
                 <td th:text="${#temporals.format(d.dateSoumission, 'dd/MM/yyyy HH:mm')}">date</td>
                 <td class="text-end">
                     <a th:href="@{${base} + '/' + ${d.id}}" class="btn btn-sm btn-primary">Traiter</a>
                 </td>
             </tr>
             <tr th:if="${#lists.isEmpty(demandes)}">
-                <td colspan="5" class="text-center text-secondary py-4">Aucune demande en attente.</td>
+                <td th:attr="colspan=${afficherDocument ? 5 : 4}"
+                    class="text-center text-secondary py-4">Aucune demande en attente.</td>
             </tr>
             </tbody>
         </table>

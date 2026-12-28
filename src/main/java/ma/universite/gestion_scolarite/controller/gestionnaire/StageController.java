@@ -1,9 +1,15 @@
 package ma.universite.gestion_scolarite.controller.gestionnaire;
 
+import java.nio.charset.StandardCharsets;
+
 import ma.universite.gestion_scolarite.dto.FiltreDemandeForm;
 import ma.universite.gestion_scolarite.entity.EtatDemande;
 import ma.universite.gestion_scolarite.service.StageService;
 import ma.universite.gestion_scolarite.service.StatistiquesService;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -47,6 +53,7 @@ public class StageController {
         model.addAttribute("demandes", stageService.listerDemandes(filtre));
         model.addAttribute("titre", "Conventions de stage");
         model.addAttribute("base", "/gestionnaire/stages");
+        model.addAttribute("afficherDocument", false);
         return "gestionnaire/a-traiter";
     }
 
@@ -60,6 +67,19 @@ public class StageController {
     public String detail(@PathVariable Long id, Model model) {
         model.addAttribute("demande", stageService.trouverDetail(id));
         return VUE_DETAIL;
+    }
+
+    @GetMapping("/{id}/document")
+    public ResponseEntity<byte[]> telechargerConvention(@PathVariable Long id) {
+        String nomFichier = "convention-stage-" + id + ".pdf";
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename(nomFichier, StandardCharsets.UTF_8)
+                        .build()
+                        .toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .body(stageService.telechargerConvention(id));
     }
 
     @PostMapping("/{id}/accepter")

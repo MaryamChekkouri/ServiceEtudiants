@@ -37,11 +37,14 @@
     </form>
     <div class="card border-0 shadow-sm table-responsive">
         <table class="table table-hover align-middle mb-0">
-            <thead class="table-light"><tr><th>Référence</th><th>Type</th><th>Apogée</th>
+            <thead class="table-light"><tr><th>Référence</th><th>Apogée</th>
                 <th>E-mail</th><th>Soumise le</th><th>Décision le</th><th>État</th><th></th></tr></thead>
             <tbody>
             <tr th:each="demande : ${demandes}">
-                <td th:text="${demande.referenceSuivi}"></td><td th:text="${demande.typeDocument}"></td>
+                <td>
+                    <a th:href="@{/gestionnaire/stages/{id}(id=${demande.id})}"
+                       th:text="${demande.referenceSuivi}"></a>
+                </td>
                 <td th:text="${demande.numeroApogee}"></td><td th:text="${demande.email}"></td>
                 <td th:text="${#temporals.format(demande.dateSoumission, 'dd/MM/yyyy HH:mm')}"></td>
                 <td th:text="${demande.dateDecision == null ? '-' :
@@ -51,7 +54,7 @@
                        class="btn btn-sm btn-outline-primary">Détail</a></td>
             </tr>
             <tr th:if="${#lists.isEmpty(demandes)}">
-                <td colspan="8" class="text-center text-secondary py-5">Aucune demande dans l'historique.</td>
+                <td colspan="7" class="text-center text-secondary py-5">Aucune demande dans l'historique.</td>
             </tr>
             </tbody>
         </table>

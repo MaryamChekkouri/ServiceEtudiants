@@ -10,7 +10,7 @@
         <p class="text-secondary mb-0">Activité de votre service.</p>
     </div>
 
-    <th:block th:replace="~{fragments/dashboard :: stats(${stats}, 'Demandes par type de document')}"></th:block>
+    <th:block th:replace="~{fragments/dashboard :: stats(${stats}, 'Demandes par type de document', false)}"></th:block>
 </main>
 
 <th:block th:replace="~{fragments/dashboard :: scripts(${stats})}"></th:block>

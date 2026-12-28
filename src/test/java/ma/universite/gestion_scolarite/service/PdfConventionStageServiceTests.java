@@ -15,6 +15,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 
@@ -25,6 +27,35 @@ class PdfConventionStageServiceTests {
 
     @Mock
     private InformationSupplementaireRepository informationRepository;
+
+    @Test
+    void genereUnApercuMemeQuandLesInformationsDuStageManquent() {
+        Demande demande = new Demande();
+        demande.setId(DEMANDE_ID + 1);
+        demande.setReferenceSuivi("STAGE-PDF-APERÇU");
+
+        Etudiant etudiant = new Etudiant();
+        etudiant.setPrenom("Sara");
+        etudiant.setNom("Benali");
+        etudiant.setNumeroApogee("A12345");
+        demande.setEtudiant(etudiant);
+
+        when(informationRepository.findByDemande_Id(demande.getId())).thenReturn(List.of());
+
+        byte[] pdf = new PdfConventionStageService(informationRepository).construireApercu(demande);
+
+        assertTrue(new String(pdf, 0, 4).startsWith("%PDF"));
+    }
+
+    @Test
+    void refuseDeGenererLaConventionOfficielleSiLesInformationsManquent() {
+        Demande demande = new Demande();
+        demande.setId(DEMANDE_ID + 2);
+        when(informationRepository.findByDemande_Id(demande.getId())).thenReturn(List.of());
+
+        assertThrows(IllegalStateException.class,
+                () -> new PdfConventionStageService(informationRepository).genererPdf(demande));
+    }
 
     @Test
     void genereUneConventionPdfAvecLesInformationsDuStage() throws Exception {
@@ -52,12 +83,19 @@ class PdfConventionStageServiceTests {
         Path fichier = Path.of("uploads", "conventions",
                 "convention-stage-" + DEMANDE_ID + ".pdf");
         try {
-            String chemin = new PdfConventionStageService(informationRepository)
-                    .genererPdf(demande);
+            PdfConventionStageService service = new PdfConventionStageService(informationRepository);
+            Files.deleteIfExists(fichier);
+            byte[] apercu = service.construireApercu(demande);
+            assertTrue(new String(apercu, 0, 4).startsWith("%PDF"));
+            assertFalse(Files.exists(fichier));
+
+            String chemin = service.genererPdf(demande);
+            demande.setCheminPdf(chemin);
             assertTrue(Files.isRegularFile(Path.of(chemin)));
             assertTrue(Files.size(Path.of(chemin)) > 0);
             assertTrue(new String(Files.readAllBytes(Path.of(chemin)), 0, 4)
                     .startsWith("%PDF"));
+            assertTrue(new String(service.telechargerPdf(demande), 0, 4).startsWith("%PDF"));
         } finally {
             Files.deleteIfExists(fichier);
         }
