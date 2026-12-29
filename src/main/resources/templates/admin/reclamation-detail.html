@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Détail de la réclamation')}"></head>
+<body class="bg-light">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-4">
+    <a th:href="@{/admin/reclamations}" class="btn btn-outline-secondary mb-3">
+        Retour aux réclamations</a>
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <p th:text="${'Étudiant : ' + reclamation.etudiant + ' (' +
+                reclamation.numeroApogee + ', ' + reclamation.email + ')'}"></p>
+            <p>Demande :
+                <a th:href="@{/admin/demandes/{id}(id=${reclamation.idDemande})}"
+                   th:text="${reclamation.referenceSuivi}"></a>
+                - <span th:text="${reclamation.typeDocument}"></span>
+            </p>
+            <p th:text="${'Motif : ' + (reclamation.motif == 'RETARD' ? 'Retard' : 'Refus')}"></p>
+            <div class="border rounded p-3" th:text="${reclamation.message}"></div>
+            <p class="mt-3 mb-0" th:if="${reclamation.preuveNom != null}">
+                Preuve de l'étudiant : <a th:href="@{/admin/reclamations/{id}/preuve(id=${reclamation.id})}"
+                                          target="_blank" rel="noopener" th:text="${reclamation.preuveNom}">preuve.pdf</a>
+            </p>
+        </div>
+    </div>
+    <p th:if="${reclamation.statut.name() != 'TRAITEE'}" class="text-secondary">
+        Le gestionnaire n'a pas encore répondu à cette réclamation.
+    </p>
+    <div th:if="${reclamation.statut.name() == 'TRAITEE'}">
+        <p class="fw-semibold">Réponse :</p>
+        <div class="border rounded p-3 bg-white" th:text="${reclamation.reponse}"></div>
+        <p class="mt-2" th:if="${reclamation.pieceReponseNom != null}"
+           th:text="${'Document joint à la réponse : ' + reclamation.pieceReponseNom}"></p>
+    </div>
+</main>
+</body>
+</html>

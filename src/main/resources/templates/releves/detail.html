@@ -81,6 +81,10 @@
                     <label class="text-secondary small">CIN</label>
                     <p th:text="${demande.cin}"></p>
                 </div>
+                <div class="col-md-6">
+                    <label class="text-secondary small">Filière</label>
+                    <p th:text="${demande.filiere ?: '-'}"></p>
+                </div>
             </div>
         </div>
     </div>

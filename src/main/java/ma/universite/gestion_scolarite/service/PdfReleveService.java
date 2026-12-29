@@ -64,6 +64,11 @@ public class PdfReleveService {
 
     private String construireHtml(Demande demande, String semestre, List<Note> notes) {
         var etudiant = demande.getEtudiant();
+        // La filière vient de la base de données, l'étudiant ne la saisit pas.
+        String filiere = etudiant.getFiliere();
+        String ligneFiliere = filiere == null || filiere.isBlank()
+                ? ""
+                : "Filière : " + echapper(filiere.trim()) + "<br/>";
         StringBuilder lignes = new StringBuilder();
         BigDecimal total = BigDecimal.ZERO;
         for (Note note : notes) {
@@ -80,13 +85,14 @@ public class PdfReleveService {
                 h1 { text-align: center; font-size: 20px; border: 2px solid black; padding: 8px; }
                 </style></head><body>
                 <h1>Relevé de notes - %s</h1>
-                <p>Étudiant : %s %s<br/>N° Apogée : %s<br/>CIN : %s<br/>Référence : %s</p>
+                <p>Étudiant : %s %s<br/>N° Apogée : %s<br/>CIN : %s<br/>%sRéférence : %s</p>
                 <table><tr><th>Module</th><th>Note / 20</th></tr>%s</table>
                 <p><b>Moyenne : %s / 20</b></p>
                 <p style="text-align: right;">Fait à Tétouan, le %s</p>
                 </body></html>
                 """.formatted(echapper(semestre), echapper(etudiant.getPrenom()), echapper(etudiant.getNom()),
                 echapper(etudiant.getNumeroApogee()), echapper(etudiant.getCin()),
+                ligneFiliere,
                 echapper(demande.getReferenceSuivi()), lignes, moyenne,
                 java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")));
     }

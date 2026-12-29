@@ -1,4 +1,3 @@
-
 package ma.universite.gestion_scolarite.dto;
 
 import java.time.LocalDateTime;
@@ -15,6 +14,7 @@ public record DemandeDetailDto(
         String email,
         String numeroApogee,
         String cin,
+        String filiere,
         String typeDocument,
         LocalDateTime dateSoumission,
         EtatDemande etat,
@@ -54,6 +54,7 @@ public record DemandeDetailDto(
                 demande.getEtudiant().getEmail(),
                 demande.getEtudiant().getNumeroApogee(),
                 demande.getEtudiant().getCin(),
+                demande.getEtudiant().getFiliere(),
                 demande.getTypeDocument().getLibelle(),
                 demande.getDateSoumission(),
                 demande.getEtat(),

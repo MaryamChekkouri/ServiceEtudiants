@@ -61,6 +61,12 @@ public class EmailEtudiantService {
                 demande.getEtudiant().getPrenom() + " "
                         + demande.getEtudiant().getNom();
 
+        // La filière vient de la base de données, l'étudiant ne la saisit pas.
+        String filiere = demande.getEtudiant().getFiliere();
+        String ligneFiliere = filiere == null || filiere.isBlank()
+                ? ""
+                : "Filière : " + filiere.trim() + "\n";
+
         String contenu;
 
         if (demande.getEtat() == EtatDemande.ACCEPTEE) {
@@ -70,6 +76,7 @@ public class EmailEtudiantService {
                     + demande.getTypeDocument().getLibelle()
                     + " a été acceptée.\n\n"
                     + "Vous trouverez votre document PDF en pièce jointe.\n\n"
+                    + ligneFiliere
                     + "Référence : " + demande.getReferenceSuivi()
                     + "\n\nCordialement,\n"
                     + (demande.getTypeDocument().getLibelle().equals("Relevé de notes")
@@ -107,7 +114,9 @@ public class EmailEtudiantService {
                     + " a été refusée.\n\n"
                     + "Motif du refus : "
                     + demande.getMotifRefus()
-                    + "\n\nRéférence : "
+                    + "\n\n"
+                    + ligneFiliere
+                    + "Référence : "
                     + demande.getReferenceSuivi()
                     + "\n\nCordialement,\n"
                     + (demande.getTypeDocument().getLibelle().equals("Relevé de notes")

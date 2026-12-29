@@ -1,4 +1,3 @@
-
 package ma.universite.gestion_scolarite.entity;
 
 import jakarta.persistence.Column;
@@ -32,6 +31,9 @@ public class Etudiant {
     @Column(name = "cin", nullable = false, unique = true, length = 20)
     private String cin;
 
+    @Column(name = "filiere", length = 100)
+    private String filiere;
+
     public Etudiant() {
     }
 
@@ -54,4 +56,7 @@ public class Etudiant {
 
     public String getCin() { return cin; }
     public void setCin(String cin) { this.cin = cin; }
+
+    public String getFiliere() { return filiere; }
+    public void setFiliere(String filiere) { this.filiere = filiere; }
 }

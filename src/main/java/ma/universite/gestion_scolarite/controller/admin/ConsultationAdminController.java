@@ -7,6 +7,7 @@ import ma.universite.gestion_scolarite.service.ConsultationAdminService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
@@ -35,6 +36,12 @@ public class ConsultationAdminController {
         return "admin/demandes";
     }
 
+    @GetMapping("/demandes/{id}")
+    public String detailDemande(@PathVariable Long id, Model model) {
+        model.addAttribute("demande", consultationService.detailDemande(id));
+        return "admin/demande-detail";
+    }
+
     @GetMapping("/reclamations")
     public String reclamations(@RequestParam(required = false) Long service,
                                @RequestParam(required = false) StatutReclamation statut,
@@ -44,5 +51,11 @@ public class ConsultationAdminController {
         model.addAttribute("statutChoisi", statut);
         model.addAttribute("reclamations", consultationService.reclamations(service, statut));
         return "admin/reclamations";
+    }
+
+    @GetMapping("/reclamations/{id}")
+    public String detailReclamation(@PathVariable Long id, Model model) {
+        model.addAttribute("reclamation", consultationService.detailReclamation(id));
+        return "admin/reclamation-detail";
     }
 }

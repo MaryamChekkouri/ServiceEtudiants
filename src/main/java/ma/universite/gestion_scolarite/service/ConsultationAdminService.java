@@ -7,14 +7,20 @@ import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
 import ma.universite.gestion_scolarite.dto.ConsultationAdminDto.DemandeLigne;
 import ma.universite.gestion_scolarite.dto.ConsultationAdminDto.ReclamationLigne;
+import ma.universite.gestion_scolarite.dto.DemandeDetailDto;
+import ma.universite.gestion_scolarite.dto.ReclamationDto;
 import ma.universite.gestion_scolarite.entity.Demande;
 import ma.universite.gestion_scolarite.entity.EtatDemande;
+import ma.universite.gestion_scolarite.entity.InformationSupplementaire;
+import ma.universite.gestion_scolarite.entity.PieceJointe;
 import ma.universite.gestion_scolarite.entity.Reclamation;
 import ma.universite.gestion_scolarite.entity.StatutReclamation;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
-/** Listes en lecture seule pour l'administrateur général (tous les services, filtre optionnel). */
+/** Listes et détails en lecture seule pour l'administrateur général (tous les services, filtre optionnel). */
 @Service
 public class ConsultationAdminService {
 
@@ -48,6 +54,7 @@ public class ConsultationAdminService {
 
         return q.getResultList().stream()
                 .map(d -> new DemandeLigne(
+                        d.getId(),
                         d.getReferenceSuivi(),
                         d.getEtudiant().getPrenom() + " " + d.getEtudiant().getNom(),
                         d.getEtudiant().getNumeroApogee(),
@@ -103,5 +110,44 @@ public class ConsultationAdminService {
                         r.getDateReponse(),
                         r.getPreuveNom()))
                 .toList();
+    }
+
+    /** Détail d'une demande, quel que soit son service. */
+    @Transactional(readOnly = true)
+    public DemandeDetailDto detailDemande(Long id) {
+        Demande demande = em.find(Demande.class, id);
+        if (demande == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Demande introuvable.");
+        }
+
+        var informations = em.createQuery(
+                        "SELECT i FROM InformationSupplementaire i WHERE i.demande.id = :id ORDER BY i.id",
+                        InformationSupplementaire.class)
+                .setParameter("id", id)
+                .getResultList().stream()
+                .map(i -> new DemandeDetailDto.InformationDto(i.getNomChamp(), i.getValeur()))
+                .toList();
+
+        var pieces = em.createQuery(
+                        "SELECT p FROM PieceJointe p WHERE p.demande.id = :id ORDER BY p.id",
+                        PieceJointe.class)
+                .setParameter("id", id)
+                .getResultList().stream()
+                .map(p -> new DemandeDetailDto.PieceJointeDto(
+                        p.getId(), p.getNomFichier(), p.getCategorie(),
+                        p.getTypeMime(), p.getDateDepot()))
+                .toList();
+
+        return DemandeDetailDto.depuis(demande, informations, pieces);
+    }
+
+    /** Détail d'une réclamation, quel que soit son service. */
+    @Transactional(readOnly = true)
+    public ReclamationDto detailReclamation(Long id) {
+        Reclamation reclamation = em.find(Reclamation.class, id);
+        if (reclamation == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Réclamation introuvable.");
+        }
+        return ReclamationDto.depuis(reclamation);
     }
 }

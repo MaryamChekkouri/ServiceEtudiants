@@ -210,9 +210,9 @@ public class DemandeService {
             }
         }
 
-        // Les demandes répétées sont autorisées.
-// Chaque demande reçoit sa propre référence.
-// verifierDoublon(etudiant, typeDocument, informations);
+        // Refuser une demande déjà faite pour la même période.
+        verifierDoublon(etudiant, typeDocument, informations);
+
         // 6. Créer la demande.
         Demande demande = new Demande();
 
@@ -273,6 +273,12 @@ public class DemandeService {
         String document = typeDocument.getLibelle();
         String nom = etudiant.getPrenom() + " " + etudiant.getNom();
 
+        // La filière vient de la base de données, l'étudiant ne la saisit pas.
+        String filiere = etudiant.getFiliere();
+        String ligneFiliere = filiere == null || filiere.isBlank()
+                ? ""
+                : "Filière : " + filiere.trim() + "\n";
+
         Runnable envoi = () -> {
             try {
                 emailService.envoyerMessage(
@@ -280,6 +286,7 @@ public class DemandeService {
                         "Votre demande de " + document + " - " + reference,
                         "Bonjour " + nom + ",\n\n"
                                 + "Votre demande de " + document + " a bien été enregistrée.\n\n"
+                                + ligneFiliere
                                 + "Référence de suivi : " + reference + "\n\n"
                                 + "Conservez cette référence : elle vous permet de suivre vos demandes "
                                 + "et de déposer une réclamation sur l'espace étudiant.\n\n"
@@ -306,7 +313,7 @@ public class DemandeService {
      * Règles anti-doublon : la "période" dépend du type de document.
      * Une demande refusée ne bloque jamais (l'étudiant peut refaire sa demande).
      *
-     * - Attestation de scolarité : pas deux demandes en attente pour la même année universitaire.
+     * - Attestation de scolarité : une seule par année universitaire.
      * - Attestation de réussite  : une seule par année de réussite.
      * - Relevé de notes          : un seul par semestre.
      * - Convention de stage      : pas deux conventions qui touchent le même mois.
@@ -332,16 +339,15 @@ public class DemandeService {
 
                 case 1 -> {
                     String annee = informations.get("annee").trim();
-                    if (existante.getEtat() == EtatDemande.EN_ATTENTE
-                            && annee.equalsIgnoreCase(valeur(infosExistantes, "annee"))) {
-                        throw doublon("Vous avez déjà une attestation de scolarité " + annee
-                                + " en attente" + ref + ". Attendez sa réponse.");
+                    if (memeAnnee(annee, valeur(infosExistantes, "annee"))) {
+                        throw doublon("Vous avez déjà demandé une attestation de scolarité pour "
+                                + annee + ref + ".");
                     }
                 }
 
                 case 2 -> {
                     String annee = informations.get("anneeReussite").trim();
-                    if (annee.equalsIgnoreCase(valeur(infosExistantes, "anneeReussite"))) {
+                    if (memeAnnee(annee, valeur(infosExistantes, "anneeReussite"))) {
                         throw doublon("Vous avez déjà demandé une attestation de réussite pour "
                                 + annee + ref + ".");
                     }
@@ -373,6 +379,13 @@ public class DemandeService {
                 }
             }
         }
+    }
+
+    /** Compare deux années sans tenir compte du séparateur : 2026-2027, 2026/2027, 2026 2027. */
+    private boolean memeAnnee(String a, String b) {
+        String chiffresA = a.replaceAll("\\D", "");
+        String chiffresB = b.replaceAll("\\D", "");
+        return chiffresA.isEmpty() ? a.equalsIgnoreCase(b) : chiffresA.equals(chiffresB);
     }
 
     private String valeur(Map<String, String> infos, String champ) {

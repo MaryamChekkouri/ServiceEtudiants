@@ -80,6 +80,12 @@ public class PdfAttestationService {
 
         String libelle = demande.getTypeDocument().getLibelle();
 
+        // La filière vient de la base de données, l'étudiant ne la saisit pas.
+        String filiere = demande.getEtudiant().getFiliere();
+        String mentionFiliere = filiere == null || filiere.isBlank()
+                ? ""
+                : ", filière " + filiere.trim();
+
         String titre;
         String contenu;
 
@@ -93,6 +99,7 @@ public class PdfAttestationService {
                     + demande.getEtudiant().getNom()
                     + ", titulaire du numéro Apogée "
                     + demande.getEtudiant().getNumeroApogee()
+                    + mentionFiliere
                     + ", a obtenu la réussite correspondant au document demandé.";
 
         } else {
@@ -104,7 +111,8 @@ public class PdfAttestationService {
                     + demande.getEtudiant().getNom()
                     + ", titulaire du numéro Apogée "
                     + demande.getEtudiant().getNumeroApogee()
-                    + ", est inscrit(e) dans notre établissement.";
+                    + ", est inscrit(e) dans notre établissement"
+                    + mentionFiliere + ".";
         }
 
         /*

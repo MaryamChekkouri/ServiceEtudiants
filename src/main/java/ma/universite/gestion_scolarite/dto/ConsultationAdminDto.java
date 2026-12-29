@@ -9,6 +9,7 @@ public final class ConsultationAdminDto {
     }
 
     public record DemandeLigne(
+            Long id,
             String reference,
             String etudiant,
             String numeroApogee,
